@@ -1,7 +1,14 @@
+ec\edu\espe\ivstudio\unihelper\view\FrmRegister.class
+ec\edu\espe\ivstudio\unihelper\view\UniHelperSplash.class
+ec\edu\espe\ivstudio\unihelper\view\FrmLogin.class
+ec\edu\espe\ivstudio\unihelper\model\TaskStatus.class
+ec\edu\espe\ivstudio\unihelper\model\TaskMenu.class
+ec\edu\espe\ivstudio\unihelper\view\FrmMainMenu.class
+ec\edu\espe\ivstudio\unihelper\model\MongoConnection.class
+ec\edu\espe\ivstudio\unihelper\view\UniHelperApp.class
+ec\edu\espe\ivstudio\unihelper\view\FrmSubject.class
 ec\edu\espe\ivstudio\unihelper\controller\TaskManager.class
 ec\edu\espe\ivstudio\unihelper\model\Task.class
 ec\edu\espe\ivstudio\unihelper\model\CsvStorage.class
-ec\edu\espe\ivstudio\unihelper\model\TaskStatus.class
-ec\edu\espe\ivstudio\unihelper\model\TaskMenu.class
+ec\edu\espe\ivstudio\unihelper\view\FrmTask.class
 ec\edu\espe\ivstudio\unihelper\model\Subject.class
-ec\edu\espe\ivstudio\unihelper\view\UniHelperApp.class

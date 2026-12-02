@@ -7,6 +7,12 @@
     <packaging>jar</packaging>
     <dependencies>
         <dependency>
+            <groupId>org.mongodb</groupId>
+            <artifactId>mongodb-driver-sync</artifactId>
+            <version>5.2.0</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
             <version>5.10.3</version>
@@ -40,7 +46,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>26</maven.compiler.release>
-        <exec.mainClass>ec.edu.espe.ivstudio.unihelper.view.UniHelperApp</exec.mainClass>
+        <exec.mainClass>ec.edu.espe.ivstudio.unihelper.view.UniHelperSplash</exec.mainClass>
     </properties>
 
 </project>

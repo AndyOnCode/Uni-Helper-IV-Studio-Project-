@@ -10,6 +10,7 @@ C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06Code
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\CsvStorage.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\GradeItem.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\JsonStorage.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\MongoConnection.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\RoomIdentifier.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\ScheduleService.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\SpendingTier.java
@@ -19,4 +20,10 @@ C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06Code
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\TaskMenu.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\TaskStatus.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\UserAccount.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmLogin.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmMainMenu.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmRegister.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmSubject.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmTask.java
 C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\UniHelperApp.java
+C:\Users\Asus\Desktop\Repositorio UniHelper\Uni-Helper-IV-Studio-Project-\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\UniHelperSplash.java
