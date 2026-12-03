@@ -44,8 +44,8 @@ public class FrmTask extends javax.swing.JFrame {
         jMenuBar1 = new javax.swing.JMenuBar();
         jMenu1 = new javax.swing.JMenu();
         itmAdd = new javax.swing.JMenuItem();
-        jMenuItem2 = new javax.swing.JMenuItem();
-        jMenuItem4 = new javax.swing.JMenuItem();
+        itmDelete = new javax.swing.JMenuItem();
+        itmUpdate = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -160,11 +160,13 @@ public class FrmTask extends javax.swing.JFrame {
         itmAdd.addActionListener(this::itmAddActionPerformed);
         jMenu1.add(itmAdd);
 
-        jMenuItem2.setText("Update");
-        jMenu1.add(jMenuItem2);
+        itmDelete.setText("Delete");
+        itmDelete.addActionListener(this::itmDeleteActionPerformed);
+        jMenu1.add(itmDelete);
 
-        jMenuItem4.setText("Delete");
-        jMenu1.add(jMenuItem4);
+        itmUpdate.setText("Update");
+        itmUpdate.addActionListener(this::itmUpdateActionPerformed);
+        jMenu1.add(itmUpdate);
 
         jMenuBar1.add(jMenu1);
 
@@ -261,6 +263,88 @@ public class FrmTask extends javax.swing.JFrame {
         loadTasks("URGENT");
     }//GEN-LAST:event_btnUrgentActionPerformed
 
+    private void itmUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmUpdateActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tbTask.getSelectedRow();
+        if (selectedRow == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Please select a task from the table first.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String subjectId = tbTask.getValueAt(selectedRow, 0).toString();
+        String title = tbTask.getValueAt(selectedRow, 1).toString();
+
+        String[] statuses = {"Pending", "In Progress", "Completed"};
+        String newStatus = (String) javax.swing.JOptionPane.showInputDialog(this, "Select new Status:", "Update Task",
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, statuses, tbTask.getValueAt(selectedRow, 3));
+        if (newStatus == null) return;
+
+        String[] priorities = {"Low", "High", "Urgent"};
+        String newPriority = (String) javax.swing.JOptionPane.showInputDialog(this, "Select new Priority:", "Update Task",
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, priorities, tbTask.getValueAt(selectedRow, 4));
+        if (newPriority == null) return;
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            org.bson.conversions.Bson updates = com.mongodb.client.model.Updates.combine(
+                    com.mongodb.client.model.Updates.set("status", newStatus),
+                    com.mongodb.client.model.Updates.set("priority", newPriority)
+            );
+
+            tasksCol.updateOne(filter, updates);
+            javax.swing.JOptionPane.showMessageDialog(this, "Task updated successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            loadTasks(null); // Recarga la tabla al instante
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error updating task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_itmUpdateActionPerformed
+
+    private void itmDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmDeleteActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tbTask.getSelectedRow();
+        if (selectedRow == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Please select a task from the table first.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String subjectId = tbTask.getValueAt(selectedRow, 0).toString();
+        String title = tbTask.getValueAt(selectedRow, 1).toString();
+
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Are you sure you want to delete '" + title + "'?", "Confirm Delete", javax.swing.JOptionPane.YES_NO_OPTION);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            tasksCol.deleteOne(filter);
+            javax.swing.JOptionPane.showMessageDialog(this, "Task deleted successfully!", "Deleted", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            loadTasks(null); 
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error deleting task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_itmDeleteActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -292,14 +376,14 @@ public class FrmTask extends javax.swing.JFrame {
     private javax.swing.JButton btnLow;
     private javax.swing.JButton btnUrgent;
     private javax.swing.JMenuItem itmAdd;
+    private javax.swing.JMenuItem itmDelete;
+    private javax.swing.JMenuItem itmUpdate;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JMenu jMenu1;
     private javax.swing.JMenu jMenu2;
     private javax.swing.JMenuBar jMenuBar1;
-    private javax.swing.JMenuItem jMenuItem2;
-    private javax.swing.JMenuItem jMenuItem4;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;

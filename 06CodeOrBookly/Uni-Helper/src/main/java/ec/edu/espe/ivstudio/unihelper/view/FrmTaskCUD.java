@@ -161,8 +161,10 @@ public class FrmTaskCUD extends javax.swing.JFrame {
         btnSave.addActionListener(this::btnSaveActionPerformed);
 
         btnUpdate.setText("Update");
+        btnUpdate.addActionListener(this::btnUpdateActionPerformed);
 
         btnDelete.setText("Delete");
+        btnDelete.addActionListener(this::btnDeleteActionPerformed);
 
         btnCancel.setText("Cancel");
         btnCancel.addActionListener(this::btnCancelActionPerformed);
@@ -303,6 +305,94 @@ public class FrmTaskCUD extends javax.swing.JFrame {
         new FrmTask().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_btnCancelActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        // TODO add your handling code here:
+        String subjectId = txtSubjectId.getText().trim().toUpperCase();
+        String title = txtTitle.getText().trim();
+        String priority = cmbPriority.getSelectedItem().toString();
+        String status = cmbStatus.getSelectedItem().toString();
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        String dateStr = (dtDate.getDate() != null) ? sdf.format(dtDate.getDate()) : "";
+
+        if (subjectId.isEmpty() || title.isEmpty() || dateStr.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Enter Subject ID, Title, and Date to update.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            org.bson.conversions.Bson updates = com.mongodb.client.model.Updates.combine(
+                    com.mongodb.client.model.Updates.set("date", dateStr),
+                    com.mongodb.client.model.Updates.set("status", status),
+                    com.mongodb.client.model.Updates.set("priority", priority)
+            );
+
+            com.mongodb.client.result.UpdateResult result = tasksCol.updateOne(filter, updates);
+
+            if (result.getMatchedCount() > 0) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task updated successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                new FrmTask().setVisible(true);
+                this.dispose();
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task not found. Make sure Subject ID and Title match an existing task.", "Not Found", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error updating task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+        // TODO add your handling code here:
+        String subjectId = txtSubjectId.getText().trim().toUpperCase();
+        String title = txtTitle.getText().trim();
+
+        if (subjectId.isEmpty() || title.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Enter the Subject ID and Title of the task to delete.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this task?", "Confirm Delete", javax.swing.JOptionPane.YES_NO_OPTION);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            com.mongodb.client.result.DeleteResult result = tasksCol.deleteOne(filter);
+
+            if (result.getDeletedCount() > 0) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task deleted successfully!", "Deleted", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                new FrmTask().setVisible(true);
+                this.dispose();
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task not found. Check Subject ID and Title.", "Not Found", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error deleting task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteActionPerformed
 
     /**
      * @param args the command line arguments
