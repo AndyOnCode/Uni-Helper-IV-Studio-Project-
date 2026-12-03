@@ -12,3 +12,4 @@ ec\edu\espe\ivstudio\unihelper\model\Task.class
 ec\edu\espe\ivstudio\unihelper\model\CsvStorage.class
 ec\edu\espe\ivstudio\unihelper\view\FrmTask.class
 ec\edu\espe\ivstudio\unihelper\model\Subject.class
+ec\edu\espe\ivstudio\unihelper\view\FrmTaskCUD.class

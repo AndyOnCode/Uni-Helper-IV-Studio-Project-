@@ -165,12 +165,15 @@ public class FrmLogin extends javax.swing.JFrame {
         // TODO add your handling code here:
         String user = txtUser.getText().trim();
         String password = new String(txtPassword.getPassword()).trim();
+        
 
         if (user.isEmpty() || password.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter your username and password.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
+        String encryptedPassword = MongoConnection.hashPassword(password);
+        
         try {
             MongoDatabase database = MongoConnection.getDatabase();
             MongoCollection<Document> collection = database.getCollection("users");
@@ -178,11 +181,12 @@ public class FrmLogin extends javax.swing.JFrame {
             Document foundUser = collection.find(
                     Filters.and(
                             Filters.eq("username", user),
-                            Filters.eq("password", password)
+                            Filters.eq("password", encryptedPassword)
                     )
             ).first();
 
             if (foundUser != null) {
+                MongoConnection.currentUser = user;
                 JOptionPane.showMessageDialog(this, "Welcome, " + user + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
                 new FrmMainMenu().setVisible(true);
                 this.dispose();

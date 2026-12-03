@@ -170,21 +170,20 @@ public class FrmRegister extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, "Please fill in all fields.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        
+        String encryptedPassword = MongoConnection.hashPassword(password);
 
         try {
             MongoDatabase database = MongoConnection.getDatabase();
             MongoCollection<Document> collection = database.getCollection("users");
 
-            // Check if the username already exists
             Document existingUser = collection.find(Filters.eq("username", user)).first();
             if (existingUser != null) {
                 JOptionPane.showMessageDialog(this, "Username already exists. Please choose another one.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            // Save the new user to MongoDB
-            Document newUser = new Document("username", user)
-                    .append("password", password);
+            Document newUser = new Document("username", user).append("password", encryptedPassword);
 
             collection.insertOne(newUser);
 
