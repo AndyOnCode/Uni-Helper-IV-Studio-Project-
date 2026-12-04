@@ -1,0 +1,9 @@
+=== CALENDAR EVENTS ===
+Title,Date,Time,Description
+"Session Vecotorial",23-10-01,1:00,"Tutoria"
+
+=== GRADES ===
+GradeName,Score,WeightPercentage
+
+=== STUDY SESSIONS ===
+Topic,DurationMinutes

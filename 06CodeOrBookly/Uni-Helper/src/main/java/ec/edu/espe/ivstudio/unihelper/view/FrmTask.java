@@ -3,6 +3,15 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package ec.edu.espe.ivstudio.unihelper.view;
+import ec.edu.espe.ivstudio.unihelper.controller.TaskPriorityController;
+import ec.edu.espe.ivstudio.unihelper.model.PriorityLevel;
+import ec.edu.espe.ivstudio.unihelper.model.Subject;
+import ec.edu.espe.ivstudio.unihelper.model.Task;
+import ec.edu.espe.ivstudio.unihelper.model.TaskStatus;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
@@ -11,12 +20,15 @@ package ec.edu.espe.ivstudio.unihelper.view;
 public class FrmTask extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmTask.class.getName());
-
+    private final TaskPriorityController priorityController = new TaskPriorityController();
     /**
      * Creates new form FrmTask
      */
+    
     public FrmTask() {
         initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
         loadTasks(null);
     }
 
@@ -207,33 +219,71 @@ public class FrmTask extends javax.swing.JFrame {
 
         private void loadTasks(String priorityFilter) {
         javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tbTask.getModel();
-        model.setRowCount(0); // Limpia la tabla
+    model.setRowCount(0);
 
-        try {
-            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
-            com.mongodb.client.MongoCollection<org.bson.Document> collection = database.getCollection("tasks");
+    try {
+        com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+        com.mongodb.client.MongoCollection<org.bson.Document> collection = database.getCollection("tasks");
 
-            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.eq("username", ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser);
+        org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.eq(
+                "username", ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser
+        );
 
-            if (priorityFilter != null && !priorityFilter.isEmpty()) {
-                filter = com.mongodb.client.model.Filters.and(
-                        filter,
-                        com.mongodb.client.model.Filters.eq("priority", priorityFilter)
-                );
+        // 1. Convertir documentos de MongoDB a objetos Task
+        List<Task> tasks = new ArrayList<>();
+        for (org.bson.Document doc : collection.find(filter)) {
+            String taskId = doc.getString("taskId");
+            String subjectId = doc.getString("subjectId");
+            String title = doc.getString("title");
+            String dateStr = doc.getString("date");
+            String statusStr = doc.getString("status");
+
+            LocalDate dueDate = (dateStr != null && !dateStr.isEmpty())
+                    ? LocalDate.parse(dateStr)
+                    : LocalDate.now();
+
+            // Si en Mongo aún no guardas horas estimadas, usa 2 por defecto
+            int estimatedHours = doc.containsKey("estimatedHours") ? doc.getInteger("estimatedHours") : 2;
+
+            // Usamos subjectId como referencia en Subject
+            Subject subject = new Subject(subjectId, subjectId, 0);
+            Task task = new Task(taskId, title, dueDate, estimatedHours, subject);
+
+            if ("Completed".equalsIgnoreCase(statusStr)) {
+                task.setStatus(TaskStatus.COMPLETED);
             }
-
-            for (org.bson.Document doc : collection.find(filter)) {
-                model.addRow(new Object[]{
-                    doc.getString("subjectId"),
-                    doc.getString("title"),
-                    doc.getString("date"),
-                    doc.getString("status"),
-                    doc.getString("priority")
-                });
-            }
-        } catch (Exception e) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Error loading tasks: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            tasks.add(task);
         }
+
+        // 2. Aplicar la lógica de negocio: ordenar por puntaje de urgencia
+        List<Task> sortedTasks = priorityController.sortTasksByUrgency(tasks);
+
+        // 3. Llenar la tabla con la prioridad calculada
+        for (Task task : sortedTasks) {
+            PriorityLevel level = priorityController.classifyPriority(task);
+            double dailyHours = priorityController.calculateRequiredDailyHours(task);
+
+            // Filtrar si el usuario presionó Low, High o URGENT
+            if (priorityFilter != null && !priorityFilter.isEmpty()) {
+                boolean matches = (priorityFilter.equalsIgnoreCase("URGENT") && level == PriorityLevel.CRITICAL)
+                        || (priorityFilter.equalsIgnoreCase("High") && level == PriorityLevel.HIGH)
+                        || (priorityFilter.equalsIgnoreCase("Low") && (level == PriorityLevel.LOW || level == PriorityLevel.MEDIUM));
+                if (!matches) {
+                    continue;
+                }
+            }
+
+            model.addRow(new Object[]{
+                task.getSubject().getId(), // Si tu Subject usa otro getter para el ID, ajústalo aquí
+                task.getTitle(),
+                task.getDueDate().toString(),
+                task.getStatus().toString(),
+                level.getLabel() + String.format(" (%.1f h/día)", dailyHours)
+            });
+        }
+    } catch (Exception e) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Error loading tasks: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+    }
     }
     
     private void btnLowActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLowActionPerformed

@@ -263,9 +263,7 @@ public class FrmTaskCUD extends javax.swing.JFrame {
                     )
             ).first();
             
-            javax.swing.JOptionPane.showMessageDialog(this, "Task " + subjectId + " saved successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
-            new FrmTask().setVisible(true);
-            this.dispose();
+
 
             if (existingSubject == null) {
                 if (subjectName.isEmpty()) {

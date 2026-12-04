@@ -9,6 +9,7 @@ import com.mongodb.client.model.Filters;
 import org.bson.Document;
 import javax.swing.JOptionPane;
 import ec.edu.espe.ivstudio.unihelper.model.MongoConnection;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
 
 /**
  *
@@ -23,6 +24,8 @@ public class FrmRegister extends javax.swing.JFrame {
      */
     public FrmRegister() {
         initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
     }
 
     /**

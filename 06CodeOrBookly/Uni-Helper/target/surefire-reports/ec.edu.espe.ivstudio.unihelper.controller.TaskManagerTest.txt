@@ -1,8 +1,8 @@
 -------------------------------------------------------------------------------
 Test set: ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest
 -------------------------------------------------------------------------------
-Tests run: 22, Failures: 5, Errors: 0, Skipped: 0, Time elapsed: 0.182 s <<< FAILURE! -- in ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest
-ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.test10FilterBySubject_IdWithSpaces -- Time elapsed: 0.010 s <<< FAILURE!
+Tests run: 22, Failures: 5, Errors: 0, Skipped: 0, Time elapsed: 0.160 s <<< FAILURE! -- in ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest
+ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.test10FilterBySubject_IdWithSpaces -- Time elapsed: 0.011 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <1> but was: <0>
 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
@@ -15,7 +15,7 @@ org.opentest4j.AssertionFailedError: expected: <1> but was: <0>
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 
-ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.testGetOverdueTasks8_CompletedPriorityNotOverdue -- Time elapsed: 0.004 s <<< FAILURE!
+ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.testGetOverdueTasks8_CompletedPriorityNotOverdue -- Time elapsed: 0.003 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: not equal but was: <OVERDUE>
 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
@@ -41,7 +41,7 @@ org.opentest4j.AssertionFailedError: expected: <0> but was: <1>
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 
-ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.test3FilterBySubject -- Time elapsed: 0.004 s <<< FAILURE!
+ec.edu.espe.ivstudio.unihelper.controller.TaskManagerTest.test3FilterBySubject -- Time elapsed: 0.002 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <null> but was: <[]>
 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)

@@ -1,8 +1,8 @@
 -------------------------------------------------------------------------------
 Test set: ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest
 -------------------------------------------------------------------------------
-Tests run: 10, Failures: 3, Errors: 1, Skipped: 0, Time elapsed: 0.056 s <<< FAILURE! -- in ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest
-ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test10_InProgressStringWithSpaces -- Time elapsed: 0.017 s <<< FAILURE!
+Tests run: 10, Failures: 3, Errors: 1, Skipped: 0, Time elapsed: 0.017 s <<< FAILURE! -- in ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest
+ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test10_InProgressStringWithSpaces -- Time elapsed: 0.001 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <IN PROGRESS> but was: <IN_PROGRESS>
 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
@@ -15,7 +15,7 @@ org.opentest4j.AssertionFailedError: expected: <IN PROGRESS> but was: <IN_PROGRE
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 
-ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test9_PendingStringInSpanish -- Time elapsed: 0.002 s <<< FAILURE!
+ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test9_PendingStringInSpanish -- Time elapsed: 0.001 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <IN QUEUE> but was: <PENDING>
 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
@@ -28,7 +28,7 @@ org.opentest4j.AssertionFailedError: expected: <IN QUEUE> but was: <PENDING>
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
 
-ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test6_ExpectedCanceledStatusExists -- Time elapsed: 0.002 s <<< ERROR!
+ec.edu.espe.ivstudio.unihelper.model.TaskStatusTest.test6_ExpectedCanceledStatusExists -- Time elapsed: 0.001 s <<< ERROR!
 java.lang.IllegalArgumentException: No enum constant ec.edu.espe.ivstudio.unihelper.model.TaskStatus.CANCELED
 	at java.base/java.lang.Enum.valueOf(Enum.java:293)
 	at ec.edu.espe.ivstudio.unihelper.model.TaskStatus.valueOf(TaskStatus.java:7)

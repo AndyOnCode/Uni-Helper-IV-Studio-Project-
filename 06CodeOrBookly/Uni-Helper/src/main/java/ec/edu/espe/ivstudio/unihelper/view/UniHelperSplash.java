@@ -4,6 +4,8 @@
  */
 package ec.edu.espe.ivstudio.unihelper.view;
 
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+
 /**
  *
  * @author Nohemi Tocagon, IV Studio, @ESPE
@@ -17,6 +19,8 @@ public class UniHelperSplash extends javax.swing.JFrame {
      */
     public UniHelperSplash() {
         initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
     }
 
     /**

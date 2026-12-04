@@ -4,6 +4,8 @@
  */
 package ec.edu.espe.ivstudio.unihelper.view;
 
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+
 /**
  *
  * @author Nohemi Tocagon, IV Studio, @ESPE
@@ -18,6 +20,8 @@ public class FrmSubject extends javax.swing.JFrame {
     public FrmSubject() {
         initComponents();
         loadSubjectsAndTasks(null);
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
     }
     
     private void loadSubjectsAndTasks(String subjectNameFilter) {
