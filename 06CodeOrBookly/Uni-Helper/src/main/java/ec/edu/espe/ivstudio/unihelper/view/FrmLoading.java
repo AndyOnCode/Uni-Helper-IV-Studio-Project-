@@ -158,7 +158,7 @@ private void openSplash() {
         //</editor-fold>
 
         /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new FrmLoading().setVisible(true));
+        javax.swing.SwingUtilities.invokeLater(() -> new FrmLoading().setVisible(true));
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

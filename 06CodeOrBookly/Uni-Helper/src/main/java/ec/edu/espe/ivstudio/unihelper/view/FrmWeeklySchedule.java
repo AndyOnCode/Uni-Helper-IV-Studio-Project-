@@ -4,6 +4,31 @@
  */
 package ec.edu.espe.ivstudio.unihelper.view;
 
+import ec.edu.espe.ivstudio.unihelper.model.MongoConnection;
+import ec.edu.espe.ivstudio.unihelper.model.ScheduleBlock;
+import ec.edu.espe.ivstudio.unihelper.model.WeeklySchedule;
+import ec.edu.espe.ivstudio.unihelper.controller.WeeklyScheduleController;
+import ec.edu.espe.ivstudio.unihelper.utils.UserSession;
+import java.awt.Component;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+import javax.swing.JOptionPane;
+import javax.swing.JPopupMenu;
+import javax.swing.JTable;
+import javax.swing.KeyStroke;
+import javax.swing.SpinnerDateModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author Tomas Tapia
@@ -11,12 +36,35 @@ package ec.edu.espe.ivstudio.unihelper.view;
 public class FrmWeeklySchedule extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmWeeklySchedule.class.getName());
+    private static final String[] DAYS = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
+    private static final String[] TIME_BLOCKS = {
+        "07:00 AM - 09:00 AM",
+        "09:00 AM - 11:00 AM",
+        "11:00 AM - 01:00 PM",
+        "01:00 PM - 03:00 PM",
+        "03:00 PM - 05:00 PM",
+        "05:00 PM - 07:00 PM",
+        "07:00 PM - 09:00 PM"
+    };
+    private static final Pattern CLASSROOM_PATTERN =
+            Pattern.compile("^([ABCDGH])-?([1-4](?:0[0-9]|1[0-7]))$");
+    private static final String CLASSROOM_ERROR =
+            "Invalid classroom. Use blocks A, B, C, D, G, or H with floors 100\u2013400 "
+            + "and rooms 00\u201317 (e.g., B-202, H-117).";
+    private static final DateTimeFormatter RANGE_FORMAT =
+            DateTimeFormatter.ofPattern("EEE, MMM d, yyyy");
+
+    private final WeeklyScheduleController scheduleController = new WeeklyScheduleController();
+    private LocalDate activeWeekStart;
+    private LocalDate activeWeekEnd;
+    private final Map<String, ScheduleBlock> gridBlocks = new HashMap<>();
 
     /**
      * Creates new form FrmWeeklySchedule
      */
     public FrmWeeklySchedule() {
         initComponents();
+        initCustomLogic();
     }
 
     /**
@@ -260,11 +308,11 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAddScheduleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddScheduleActionPerformed
-        // TODO add your handling code here:
+        addSelectedSession();
     }//GEN-LAST:event_btnAddScheduleActionPerformed
 
     private void btnSaveAndBudgetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveAndBudgetActionPerformed
-        // TODO add your handling code here:
+        saveScheduleAndContinue();
     }//GEN-LAST:event_btnSaveAndBudgetActionPerformed
 
     private void cmbDayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbDayActionPerformed
@@ -288,8 +336,286 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
     }//GEN-LAST:event_txtClassroomActionPerformed
 
     private void btnClearWeekActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearWeekActionPerformed
-        // TODO add your handling code here:
+        clearActiveWeek();
     }//GEN-LAST:event_btnClearWeekActionPerformed
+
+    private void initCustomLogic() {
+        spnWeek.setModel(new SpinnerDateModel(
+                new Date(), null, null, java.util.Calendar.DAY_OF_MONTH));
+        spnWeek.setEditor(new javax.swing.JSpinner.DateEditor(spnWeek, "MMM d, yyyy"));
+        spnWeek.addChangeListener(event -> updateSelectedWeek());
+
+        cmbActivityType.setModel(new javax.swing.DefaultComboBoxModel<>(
+                new String[]{"Class", "Exam", "Laboratory", "Study Session", "Extra Activity"}));
+
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[][]{ {TIME_BLOCKS[0], "", "", "", "", ""},
+                                {TIME_BLOCKS[1], "", "", "", "", ""},
+                                {TIME_BLOCKS[2], "", "", "", "", ""},
+                                {TIME_BLOCKS[3], "", "", "", "", ""},
+                                {TIME_BLOCKS[4], "", "", "", "", ""},
+                                {TIME_BLOCKS[5], "", "", "", "", ""},
+                                {TIME_BLOCKS[6], "", "", "", "", ""}},
+                new String[]{"Hour/Day", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"}) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tblSchedule.setModel(model);
+        tblSchedule.setRowHeight(48);
+        tblSchedule.getColumnModel().getColumn(0).setPreferredWidth(180);
+        tblSchedule.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tblSchedule.setDefaultRenderer(Object.class, new ScheduleCellRenderer());
+
+        JPopupMenu removeMenu = new JPopupMenu();
+        javax.swing.JMenuItem removeItem = new javax.swing.JMenuItem("Remove selected block");
+        removeItem.addActionListener(event -> removeSelectedBlock());
+        removeMenu.add(removeItem);
+        tblSchedule.setComponentPopupMenu(removeMenu);
+        tblSchedule.getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke("DELETE"), "removeScheduleBlock");
+        tblSchedule.getActionMap().put("removeScheduleBlock",
+                new javax.swing.AbstractAction() {
+                    @Override
+                    public void actionPerformed(java.awt.event.ActionEvent event) {
+                        removeSelectedBlock();
+                    }
+                });
+
+        updateSelectedWeek();
+    }
+
+    private void updateSelectedWeek() {
+        Date selected = (Date) spnWeek.getValue();
+        LocalDate selectedDate = selected.toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate();
+        activeWeekStart = selectedDate.with(TemporalAdjusters.previousOrSame(
+                java.time.DayOfWeek.MONDAY));
+        activeWeekEnd = selectedDate.with(TemporalAdjusters.nextOrSame(
+                java.time.DayOfWeek.FRIDAY));
+        lblSelectedRange.setText(activeWeekStart.format(RANGE_FORMAT)
+                + " - " + activeWeekEnd.format(RANGE_FORMAT));
+        loadActiveWeek();
+    }
+
+    private void loadActiveWeek() {
+        clearGridValues();
+        String week = activeWeekStart.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String username = UserSession.getCurrentUsername();
+        try {
+            WeeklySchedule schedule = scheduleController.findByWeek(username, week);
+            if (schedule == null) {
+                return;
+            }
+            DefaultTableModel model = (DefaultTableModel) tblSchedule.getModel();
+            for (ScheduleBlock block : schedule.getBlocks()) {
+                int row = findTimeRow(block.getTimeBlock());
+                int column = findDayColumn(block.getDay());
+                if (row >= 0 && column >= 0) {
+                    model.setValueAt(formatBlock(block), row, column);
+                    gridBlocks.put(gridKey(row, column), block);
+                }
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not load the saved schedule:\n" + ex.getMessage(),
+                    "MongoDB Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void clearGridValues() {
+        gridBlocks.clear();
+        DefaultTableModel model = (DefaultTableModel) tblSchedule.getModel();
+        for (int row = 0; row < model.getRowCount(); row++) {
+            model.setValueAt(TIME_BLOCKS[row], row, 0);
+            for (int column = 1; column <= 5; column++) {
+                model.setValueAt("", row, column);
+            }
+        }
+    }
+
+    private void addSelectedSession() {
+        String subject = txtSubject.getText().trim();
+        if (subject.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Subject is required.",
+                    "Validation", JOptionPane.WARNING_MESSAGE);
+            txtSubject.requestFocus();
+            return;
+        }
+
+        String activityType = (String) cmbActivityType.getSelectedItem();
+        String classroom = normalizeClassroom(txtClassroom.getText().trim(), activityType);
+        if (classroom == null) {
+            return;
+        }
+
+        String day = (String) cmbDay.getSelectedItem();
+        String timeBlock = (String) cmbTimeBlock.getSelectedItem();
+        int row = findTimeRow(timeBlock);
+        int column = findDayColumn(day);
+        if (row < 0 || column < 0) {
+            return;
+        }
+
+        Object current = tblSchedule.getValueAt(row, column);
+        if (current != null && !current.toString().isEmpty()) {
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "This block already contains a session. Overwrite it?",
+                    "Collision detected", JOptionPane.YES_NO_OPTION);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        ScheduleBlock block = new ScheduleBlock(day, timeBlock, subject,
+                activityType, classroom);
+        tblSchedule.setValueAt(formatBlock(block), row, column);
+        gridBlocks.put(gridKey(row, column), block);
+        txtSubject.setText("");
+        txtClassroom.setText("");
+    }
+
+    private String normalizeClassroom(String classroom, String activityType) {
+        boolean optional = "Study Session".equals(activityType)
+                || "Extra Activity".equals(activityType);
+        if (optional && (classroom.isEmpty()
+                || "N/A".equalsIgnoreCase(classroom)
+                || "OFF-CAMPUS".equalsIgnoreCase(classroom))) {
+            txtClassroom.setText("N/A");
+            return "N/A";
+        }
+        if (optional && classroom.isEmpty()) {
+            return "N/A";
+        }
+
+        String normalized = scheduleController.normalizeClassroom(classroom);
+        if (normalized == null) {
+            JOptionPane.showMessageDialog(this,
+                    CLASSROOM_ERROR,
+                    "Validation", JOptionPane.WARNING_MESSAGE);
+            txtClassroom.requestFocus();
+            return null;
+        }
+        txtClassroom.setText(normalized);
+        return normalized;
+    }
+
+    private void removeSelectedBlock() {
+        int row = tblSchedule.getSelectedRow();
+        int column = tblSchedule.getSelectedColumn();
+        if (row >= 0 && column >= 1) {
+            tblSchedule.setValueAt("", row, column);
+            gridBlocks.remove(gridKey(row, column));
+        }
+    }
+
+    private void clearActiveWeek() {
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Clear all Monday-Friday sessions for this week?",
+                "Clear Week", JOptionPane.YES_NO_OPTION);
+        if (choice != JOptionPane.YES_OPTION) {
+            return;
+        }
+        clearGridValues();
+        try {
+            scheduleController.deleteWeek(
+                    UserSession.getCurrentUsername(),
+                    activeWeekStart.format(DateTimeFormatter.ISO_LOCAL_DATE));
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "The week could not be cleared from MongoDB:\n" + ex.getMessage(),
+                    "MongoDB Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void saveScheduleAndContinue() {
+        List<ScheduleBlock> blocks = buildBlocksFromGrid();
+        WeeklySchedule schedule = new WeeklySchedule(
+                activeWeekStart.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                activeWeekEnd.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                UserSession.getCurrentUsername(),
+                blocks);
+        try {
+            WeeklySchedule existing = scheduleController.findByWeekStart(
+                    schedule.getWeekStartDate());
+            if (existing != null) {
+                schedule.setBudget(existing.getBudget());
+            }
+            scheduleController.upsert(schedule);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Schedule could not be saved:\n" + ex.getMessage(),
+                    "MongoDB Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Schedule saved! Do you want to configure your Budget Manager for this week now?",
+                "Schedule Saved", JOptionPane.YES_NO_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            FrmBudget budgetFrame = new FrmBudget(schedule);
+            budgetFrame.setVisible(true);
+            this.dispose();
+        }
+    }
+
+    private List<ScheduleBlock> buildBlocksFromGrid() {
+        List<ScheduleBlock> blocks = new ArrayList<>();
+        DefaultTableModel model = (DefaultTableModel) tblSchedule.getModel();
+        for (int row = 0; row < model.getRowCount(); row++) {
+            for (int column = 1; column <= 5; column++) {
+                ScheduleBlock block = gridBlocks.get(gridKey(row, column));
+                if (block != null) {
+                    blocks.add(block);
+                }
+            }
+        }
+        return blocks;
+    }
+
+    private int findTimeRow(String timeBlock) {
+        for (int row = 0; row < TIME_BLOCKS.length; row++) {
+            if (TIME_BLOCKS[row].equals(timeBlock)) {
+                return row;
+            }
+        }
+        return -1;
+    }
+
+    private int findDayColumn(String day) {
+        for (int column = 0; column < DAYS.length; column++) {
+            if (DAYS[column].equals(day)) {
+                return column + 1;
+            }
+        }
+        return -1;
+    }
+
+    private String formatBlock(ScheduleBlock block) {
+        return block.getSubject() + " (" + block.getActivityType() + ") - "
+                + block.getClassroom();
+    }
+
+    private String gridKey(int row, int column) {
+        return row + ":" + column;
+    }
+
+    private static final class ScheduleCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            Component component = super.getTableCellRendererComponent(
+                    table, value, isSelected, hasFocus, row, column);
+            if (column == 0) {
+                setHorizontalAlignment(SwingConstants.CENTER);
+            } else {
+                setHorizontalAlignment(SwingConstants.LEFT);
+            }
+            setToolTipText(value == null ? null : value.toString());
+            return component;
+        }
+    }
 
     /**
      * @param args the command line arguments

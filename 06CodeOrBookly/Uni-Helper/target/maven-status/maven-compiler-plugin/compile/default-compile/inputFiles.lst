@@ -1,36 +1,44 @@
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\AppController.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\CalendarManager.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\GradeManager.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\StudySessionManager.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\TaskManager.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\controller\TaskPriorityController.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\AuthService.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\BudgetCalculation.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\BudgetService.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\CalendarEvent.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\CsvStorage.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\GradeItem.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\JsonStorage.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\MongoConnection.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\PriorityLevel.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\RoomIdentifier.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\ScheduleService.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\SpendingTier.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\StudySession.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\Subject.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\Task.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\TaskMenu.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\TaskStatus.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\model\UserAccount.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\utils\AppColors.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\utils\ImageUtils.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\utils\UIUtils.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmLoading.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmLogin.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmMainMenu.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmRegister.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmSubject.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmTask.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\FrmTaskCUD.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\UniHelperApp.java
-C:\Users\USER\Documents\Repositorios de git\Uni-Helper repositorio\06CodeOrBookly\Uni-Helper\src\main\java\ec\edu\espe\ivstudio\unihelper\view\UniHelperSplash.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/AppController.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/BudgetController.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/CalendarManager.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/GradeManager.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/StudySessionManager.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/TaskManager.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/TaskPriorityController.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/controller/WeeklyScheduleController.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/AuthService.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/BudgetCalculation.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/BudgetService.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/CalendarEvent.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/CsvStorage.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/GradeItem.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/JsonStorage.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/MongoConnection.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/PriorityLevel.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/RoomIdentifier.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/ScheduleBlock.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/ScheduleService.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/SpendingTier.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/StudySession.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/Subject.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/Task.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/TaskMenu.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/TaskStatus.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/UserAccount.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/WeeklyBudget.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/model/WeeklySchedule.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/utils/AppColors.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/utils/ImageUtils.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/utils/UIUtils.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/utils/UserSession.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmBudget.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmLoading.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmLogin.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmMainMenu.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmRegister.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmSubject.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmTask.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmTaskCUD.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/FrmWeeklySchedule.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/UniHelperApp.java
+/home/tomisex/Documents/ESPE/repositories/Uni-Helper-IV-Studio-Project-/06CodeOrBookly/Uni-Helper/src/main/java/ec/edu/espe/ivstudio/unihelper/view/UniHelperSplash.java

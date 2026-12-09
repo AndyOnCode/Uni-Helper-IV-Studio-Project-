@@ -216,9 +216,17 @@ private void styleButton(JButton button, Color bg, Color fg) {
             ).first();
 
             if (foundUser != null) {
-                MongoConnection.currentUser = user;
-                JOptionPane.showMessageDialog(this, "Welcome, " + user + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
-                new FrmMainMenu().setVisible(true);
+                String authenticatedUsername = foundUser.getString("username");
+                if (authenticatedUsername == null || authenticatedUsername.trim().isEmpty()) {
+                    authenticatedUsername = user;
+                }
+                authenticatedUsername = authenticatedUsername.trim();
+                MongoConnection.currentUser = authenticatedUsername;
+                ec.edu.espe.ivstudio.unihelper.utils.UserSession.setCurrentUser(
+                        new ec.edu.espe.ivstudio.unihelper.model.UserAccount(
+                                authenticatedUsername, ""));
+                JOptionPane.showMessageDialog(this, "Welcome, " + authenticatedUsername + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
+                new FrmMainMenu(authenticatedUsername).setVisible(true);
                 this.dispose();
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid username or password.", "Access Denied", JOptionPane.ERROR_MESSAGE);

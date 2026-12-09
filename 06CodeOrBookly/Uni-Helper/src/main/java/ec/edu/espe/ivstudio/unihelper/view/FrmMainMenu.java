@@ -5,6 +5,15 @@
 package ec.edu.espe.ivstudio.unihelper.view;
 
 import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import ec.edu.espe.ivstudio.unihelper.utils.UserSession;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 /**
  *
@@ -13,6 +22,7 @@ import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
 public class FrmMainMenu extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmMainMenu.class.getName());
+    private JLabel welcomeUserLabel;
 
     /**
      * Creates new form FrmMain
@@ -21,6 +31,13 @@ public class FrmMainMenu extends javax.swing.JFrame {
         initComponents();
         this.setLocationRelativeTo(null);
         UIUtils.applyTheme(this);
+        initCustomMenuBar();
+    }
+
+    public FrmMainMenu(String username) {
+        this();
+        UserSession.setCurrentUser(username);
+        refreshWelcomeLabel();
     }
 
     /**
@@ -139,6 +156,112 @@ public class FrmMainMenu extends javax.swing.JFrame {
         new FrmSubject().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_btnSubjectActionPerformed
+
+    private void initCustomMenuBar() {
+        getContentPane().removeAll();
+
+        JPanel welcomePanel = new JPanel(new BorderLayout());
+        JPanel welcomeCenter = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JLabel title = new JLabel("Uni-Helper");
+        title.setFont(title.getFont().deriveFont(java.awt.Font.BOLD, 28f));
+        welcomeUserLabel = new JLabel();
+        refreshWelcomeLabel();
+        JLabel instruction = new JLabel("Select an option from the top menu bar.");
+        JPanel textPanel = new JPanel();
+        textPanel.setLayout(new javax.swing.BoxLayout(textPanel,
+                javax.swing.BoxLayout.Y_AXIS));
+        title.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        welcomeUserLabel.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        instruction.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        textPanel.add(title);
+        textPanel.add(javax.swing.Box.createVerticalStrut(12));
+        textPanel.add(welcomeUserLabel);
+        textPanel.add(javax.swing.Box.createVerticalStrut(8));
+        textPanel.add(instruction);
+        welcomeCenter.add(textPanel);
+        welcomePanel.add(welcomeCenter, BorderLayout.CENTER);
+        setContentPane(welcomePanel);
+
+        JMenuBar menuBar = new JMenuBar();
+        menuBar.add(createDirectMenu("Schedule",
+                () -> openView(new FrmWeeklySchedule())));
+        menuBar.add(createDirectMenu("Task",
+                () -> openView(new FrmTask())));
+        menuBar.add(createDirectMenu("Subject",
+                () -> openView(new FrmSubject())));
+        menuBar.add(createDirectMenu("Budget", this::openBudgetManager));
+        menuBar.add(createDirectMenu("Exit", this::confirmExit));
+        setJMenuBar(menuBar);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowActivated(WindowEvent event) {
+                refreshWelcomeLabel();
+            }
+        });
+        revalidate();
+        repaint();
+    }
+
+    private void refreshWelcomeLabel() {
+        if (welcomeUserLabel != null) {
+            welcomeUserLabel.setText("Welcome, " + UserSession.getCurrentUsername());
+        }
+    }
+
+    private JMenu createDirectMenu(String title, Runnable action) {
+        JMenu menu = new JMenu(title);
+        menu.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent event) {
+                action.run();
+            }
+        });
+        return menu;
+    }
+
+    private void openView(javax.swing.JFrame frame) {
+        frame.setVisible(true);
+        dispose();
+    }
+
+    private void confirmExit() {
+        int choice = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to exit Uni-Helper?",
+                "Exit",
+                javax.swing.JOptionPane.YES_NO_OPTION);
+        if (choice == javax.swing.JOptionPane.YES_OPTION) {
+            System.exit(0);
+        }
+    }
+
+    private void openBudgetManager() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate monday = today.with(
+                java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        ec.edu.espe.ivstudio.unihelper.controller.WeeklyScheduleController controller =
+                new ec.edu.espe.ivstudio.unihelper.controller.WeeklyScheduleController();
+        try {
+            ec.edu.espe.ivstudio.unihelper.model.WeeklySchedule schedule =
+                    controller.findByWeek(UserSession.getCurrentUsername(),
+                            monday.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE));
+            if (schedule == null) {
+                java.time.LocalDate friday = monday.with(
+                        java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.FRIDAY));
+                schedule = new ec.edu.espe.ivstudio.unihelper.model.WeeklySchedule(
+                        monday.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE),
+                        friday.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE),
+                        UserSession.getCurrentUsername(),
+                        new java.util.ArrayList<>());
+            }
+            new FrmBudget(schedule).setVisible(true);
+            this.dispose();
+        } catch (Exception ex) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Could not open the Budget Manager:\n" + ex.getMessage(),
+                    "MongoDB Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }
 
     /**
      * @param args the command line arguments
