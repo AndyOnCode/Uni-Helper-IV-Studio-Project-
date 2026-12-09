@@ -4,6 +4,7 @@
  */
 package ec.edu.espe.ivstudio.unihelper.view;
 import ec.edu.espe.ivstudio.unihelper.controller.TaskPriorityController;
+import ec.edu.espe.ivstudio.unihelper.controller.TaskReportController;
 import ec.edu.espe.ivstudio.unihelper.model.PriorityLevel;
 import ec.edu.espe.ivstudio.unihelper.model.Subject;
 import ec.edu.espe.ivstudio.unihelper.model.Task;
@@ -31,6 +32,7 @@ public class FrmTask extends javax.swing.JFrame {
         UIUtils.applyTheme(this);
         loadTasks(null);
     }
+    private final TaskReportController reportController = new TaskReportController();
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -50,6 +52,7 @@ public class FrmTask extends javax.swing.JFrame {
         btnHigh = new javax.swing.JButton();
         btnLow = new javax.swing.JButton();
         jLabel2 = new javax.swing.JLabel();
+        btnExport = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         jLabel3 = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
@@ -108,6 +111,9 @@ public class FrmTask extends javax.swing.JFrame {
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel2.setText("Priority Level");
 
+        btnExport.setText("Export PDF");
+        btnExport.addActionListener(this::btnExportActionPerformed);
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
@@ -120,7 +126,8 @@ public class FrmTask extends javax.swing.JFrame {
                         .addComponent(btnBack)
                         .addComponent(btnUrgent)
                         .addComponent(btnHigh)
-                        .addComponent(btnLow)))
+                        .addComponent(btnLow)
+                        .addComponent(btnExport)))
                 .addContainerGap(29, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
@@ -134,7 +141,9 @@ public class FrmTask extends javax.swing.JFrame {
                 .addComponent(btnHigh)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(btnUrgent)
-                .addGap(153, 153, 153)
+                .addGap(124, 124, 124)
+                .addComponent(btnExport)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnBack)
                 .addContainerGap())
         );
@@ -168,7 +177,7 @@ public class FrmTask extends javax.swing.JFrame {
 
         jMenu1.setText("Task");
 
-        itmAdd.setText("Add");
+        itmAdd.setText("Add/CRUD");
         itmAdd.addActionListener(this::itmAddActionPerformed);
         jMenu1.add(itmAdd);
 
@@ -176,7 +185,7 @@ public class FrmTask extends javax.swing.JFrame {
         itmDelete.addActionListener(this::itmDeleteActionPerformed);
         jMenu1.add(itmDelete);
 
-        itmUpdate.setText("Update");
+        itmUpdate.setText("Update Status");
         itmUpdate.addActionListener(this::itmUpdateActionPerformed);
         jMenu1.add(itmUpdate);
 
@@ -293,7 +302,7 @@ public class FrmTask extends javax.swing.JFrame {
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         // TODO add your handling code here:
-        new FrmMainMenu().setVisible(true);
+        new FrmMenu().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_btnBackActionPerformed
 
@@ -395,6 +404,36 @@ public class FrmTask extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_itmDeleteActionPerformed
 
+    private void btnExportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportActionPerformed
+        // TODO add your handling code here:
+        javax.swing.JFileChooser fileChooser = new javax.swing.JFileChooser();
+        fileChooser.setDialogTitle("Save Task Report as PDF");
+        fileChooser.setSelectedFile(new java.io.File("UniHelper_Tasks_Report.pdf"));
+
+        int userSelection = fileChooser.showSaveDialog(this);
+        if (userSelection != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+            java.io.File savedFile = reportController.exportFromTable(fileChooser.getSelectedFile(), tbTask);
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "PDF Report exported successfully!",
+                    "Success",
+                    javax.swing.JOptionPane.INFORMATION_MESSAGE
+            );
+            reportController.openFileIfSupported(savedFile);
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Error exporting PDF: " + e.getMessage(),
+                    "Error",
+                    javax.swing.JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }//GEN-LAST:event_btnExportActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -422,6 +461,7 @@ public class FrmTask extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnExport;
     private javax.swing.JButton btnHigh;
     private javax.swing.JButton btnLow;
     private javax.swing.JButton btnUrgent;

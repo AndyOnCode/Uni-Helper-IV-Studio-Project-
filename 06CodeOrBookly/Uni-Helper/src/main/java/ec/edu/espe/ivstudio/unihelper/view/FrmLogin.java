@@ -218,7 +218,7 @@ private void styleButton(JButton button, Color bg, Color fg) {
             if (foundUser != null) {
                 MongoConnection.currentUser = user;
                 JOptionPane.showMessageDialog(this, "Welcome, " + user + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
-                new FrmMainMenu().setVisible(true);
+                new FrmMenu().setVisible(true);
                 this.dispose();
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid username or password.", "Access Denied", JOptionPane.ERROR_MESSAGE);

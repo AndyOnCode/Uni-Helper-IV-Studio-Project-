@@ -10,7 +10,6 @@ ec\edu\espe\ivstudio\unihelper\view\FrmLogin.class
 ec\edu\espe\ivstudio\unihelper\model\TaskStatus.class
 ec\edu\espe\ivstudio\unihelper\model\TaskMenu.class
 ec\edu\espe\ivstudio\unihelper\view\FrmLoading$1.class
-ec\edu\espe\ivstudio\unihelper\view\FrmMainMenu.class
 ec\edu\espe\ivstudio\unihelper\model\MongoConnection.class
 ec\edu\espe\ivstudio\unihelper\controller\TaskPriorityController.class
 ec\edu\espe\ivstudio\unihelper\utils\ImageUtils.class
@@ -22,8 +21,11 @@ ec\edu\espe\ivstudio\unihelper\model\UserAccount.class
 ec\edu\espe\ivstudio\unihelper\controller\AppController.class
 ec\edu\espe\ivstudio\unihelper\model\BudgetCalculation.class
 ec\edu\espe\ivstudio\unihelper\controller\TaskManager.class
+ec\edu\espe\ivstudio\unihelper\model\TaskPdfExporter.class
 ec\edu\espe\ivstudio\unihelper\model\GradeItem.class
+ec\edu\espe\ivstudio\unihelper\view\FrmWeeklySchedule.class
 ec\edu\espe\ivstudio\unihelper\model\RoomIdentifier.class
+ec\edu\espe\ivstudio\unihelper\view\FrmMenu.class
 ec\edu\espe\ivstudio\unihelper\model\Task.class
 ec\edu\espe\ivstudio\unihelper\model\ScheduleService$AcademicBlock.class
 ec\edu\espe\ivstudio\unihelper\model\CsvStorage.class
@@ -33,6 +35,7 @@ ec\edu\espe\ivstudio\unihelper\utils\AppColors.class
 ec\edu\espe\ivstudio\unihelper\model\Subject.class
 ec\edu\espe\ivstudio\unihelper\model\JsonStorage.class
 ec\edu\espe\ivstudio\unihelper\controller\StudySessionManager.class
+ec\edu\espe\ivstudio\unihelper\controller\TaskReportController.class
 ec\edu\espe\ivstudio\unihelper\model\CalendarEvent.class
 ec\edu\espe\ivstudio\unihelper\controller\CalendarManager.class
 ec\edu\espe\ivstudio\unihelper\view\FrmTaskCUD.class
