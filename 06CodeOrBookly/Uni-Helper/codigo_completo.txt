@@ -1,0 +1,4568 @@
+﻿=== AppController.java ===
+package ec.edu.espe.ivstudio.unihelper.controller;
+import ec.edu.espe.ivstudio.unihelper.model.*;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+
+public class AppController {
+    private final AuthService authService;
+    private final BudgetService budgetService;
+    private final ScheduleService scheduleService;
+    private final String USERS_FILE = "users.json";
+
+    public AppController() {
+        List<UserAccount> users = JsonStorage.loadListFromFile(USERS_FILE, UserAccount.class);
+        this.authService = new AuthService(users);
+        this.budgetService = new BudgetService();
+        this.scheduleService = new ScheduleService();
+    }
+
+    public boolean handleRegister(String username, String rawPassword) {
+        boolean success = authService.register(username, rawPassword);
+        if (success && !JsonStorage.saveListToFile(USERS_FILE, authService.getUsers())) {
+            System.err.println("Registration succeeded, but users.json could not be saved.");
+        }
+        return success;
+    }
+
+    public boolean handleLogin(String username, String rawPassword) {
+        return authService.authenticate(username, rawPassword);
+    }
+
+    public long handleBudgetCalculation(
+            SpendingTier tier,
+            boolean eatAtCampus,
+            boolean usesPersonalCar,
+            List<String> keywords
+    ) {
+        return budgetService.calculateDailyBudget(tier, eatAtCampus, usesPersonalCar, keywords);
+    }
+
+    public void handleAddScheduleBlock(
+            DayOfWeek day,
+            String blockCode,
+            String roomNum,
+            String subject,
+            List<String> keywords
+    ) {
+        RoomIdentifier room = new RoomIdentifier(blockCode, roomNum);
+        ScheduleService.AcademicBlock block = new ScheduleService.AcademicBlock(day, room, subject, keywords);
+        scheduleService.addOrUpdateBlock(block, LocalDate.now());
+    }
+
+
+    public List<ScheduleService.AcademicBlock> handleGetSchedule(DayOfWeek day) {
+        return scheduleService.getBlocksForDay(day);
+    }
+}
+=== CalendarManager.java ===
+package ec.edu.espe.ivstudio.unihelper.controller;
+
+import ec.edu.espe.ivstudio.unihelper.model.CalendarEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class CalendarManager {
+    private List<CalendarEvent> events;
+    
+    public CalendarManager() {
+        this(new ArrayList<>());
+    }
+
+    public CalendarManager(List<CalendarEvent> events) {
+        this.events = events;
+    }
+    
+    public void addEvent(CalendarEvent event){
+        events.add(event);
+        System.out.println("Event added successfully");
+    }
+    
+    public List<CalendarEvent> getEvents(){
+        return events;
+    }  
+}
+=== GradeManager.java ===
+package ec.edu.espe.ivstudio.unihelper.controller;
+
+import ec.edu.espe.ivstudio.unihelper.model.GradeItem;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class GradeManager {
+    private List<GradeItem> grades;
+
+    public GradeManager() {
+        this(new ArrayList<>());
+    }
+
+    public GradeManager(List<GradeItem> grades) {
+        this.grades = grades;
+    }
+    
+    public void addGrade(GradeItem grade){
+        grades.add(grade);
+        System.out.println("Event added successfully");  
+    }
+    
+    public List<GradeItem> getGrades(){
+        return grades;
+    }
+    
+    public double calculationWeightedAverage(){
+        if(grades.isEmpty()){
+            return 0;
+        }
+        double totalWeightedScore = 0;
+        double totalWeight = 0;
+        
+        for(GradeItem g: grades){
+            totalWeightedScore += g.getScore() * (g.getWeight()/100.0);
+            totalWeight += (g.getWeight()/100.0);
+        }
+        if(totalWeight == 0){
+            return 0;
+        }
+        return totalWeightedScore / totalWeight;
+    }
+ 
+}
+=== StudySessionManager.java ===
+package ec.edu.espe.ivstudio.unihelper.controller;
+
+import ec.edu.espe.ivstudio.unihelper.model.StudySession;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class StudySessionManager {
+    private List<StudySession> completedSessions;
+    
+    public StudySessionManager(){
+        this(new ArrayList<>());
+    }
+
+    public StudySessionManager(List<StudySession> completedSessions){
+        this.completedSessions = completedSessions;
+    }
+    
+    public void startSession(StudySession session){
+        System.out.println("\n--- STARTING STUDY SESSION ---");
+        System.out.println("Topic: " + session.getTopic());
+        System.out.println("Duration: " + session.getDurationMinutes() + "minutes");   
+        System.out.println("Focus! Timer running...");
+        
+        try{
+            for (int i = session.getDurationMinutes(); i > 0; i--){
+                System.out.println("\rTime remaining: " + i + " minute(s)..");
+                Thread.sleep(60000);
+            }
+            completedSessions.add(session);
+            System.out.println("Great job! Study session completed.\n");
+        }catch (InterruptedException e){
+            System.out.println("Session interrupted.");
+            Thread.currentThread().interrupt();
+            
+        }  
+    }
+    public List<StudySession> getCompletedSessions(){
+        return completedSessions;
+    }
+    public int getTotalStudyTimeMinutes(){
+        int total = 0;
+        for(StudySession session : completedSessions){
+            total += session.getDurationMinutes();
+        }
+        return total;
+    }    
+}
+=== TaskManager.java ===
+package ec.edu.espe.ivstudio.unihelper.controller;
+
+import ec.edu.espe.ivstudio.unihelper.model.Subject;
+import ec.edu.espe.ivstudio.unihelper.model.Task;
+import ec.edu.espe.ivstudio.unihelper.model.TaskStatus;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class TaskManager {
+    private List<Subject> subjects;
+    private List<Task> tasks;
+
+    public TaskManager() {
+        this.subjects = new ArrayList<>();
+        this.tasks = new ArrayList<>();
+    }
+    
+    public void addSubject(String id,String name, int credits){
+        subjects.add(new Subject(id,name,credits));
+        
+    }
+    
+    public Subject findSubjectById(String id){
+        for(Subject s: subjects){
+            if(s.getId().equalsIgnoreCase(id))
+            return s;
+        }
+        return null;
+    }
+    
+    
+    public void createTask(String id, String title,LocalDate dueDate,int hours,String subjectId){
+    Subject subject=findSubjectById(subjectId);
+        if(subject!=null){
+            tasks.add(new Task(id,title,dueDate,hours,subject)); 
+        }
+        else{
+            System.out.println("Error: Subject with ID: "+ subjectId +" doesn't exist.");
+        }
+    }
+    
+    public void updateStatus(String taskId,TaskStatus newStatus){
+        for(Task t:tasks){
+            if(t.getId().equalsIgnoreCase(taskId)){
+                t.setStatus(newStatus);
+                return;
+            }
+        }
+        System.out.println("Error, task not found.");
+    
+    }
+    
+    public List<Task> filterBySubject(String subjectId) {
+        List<Task> result = new ArrayList<>();
+        for (Task t : tasks) {
+            if (t.getSubject().getId().equalsIgnoreCase(subjectId)) {
+                result.add(t);
+            }
+        }
+        return result;
+    }
+
+    public List<Task> getOverdueTasks() {
+        List<Task> result = new ArrayList<>();
+        for (Task t : tasks) {
+            if (t.isOverdue()) {
+                result.add(t);
+            }
+        }
+        return result;
+    }
+    
+    public List<Task> getTasks(){
+        return tasks;
+    }
+    
+    public List<Subject> getSubjects(){
+        return subjects;
+    }
+
+    
+}
+=== TaskPriorityController.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.controller;
+import ec.edu.espe.ivstudio.unihelper.model.PriorityLevel;
+import ec.edu.espe.ivstudio.unihelper.model.Task;
+import ec.edu.espe.ivstudio.unihelper.model.TaskStatus;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class TaskPriorityController {
+
+    private static final double HOURS_WEIGHT = 4.0;
+    private static final double OVERDUE_BASE_SCORE = 100.0;
+    private static final double OVERDUE_DAILY_PENALTY = 5.0;
+
+
+    public double calculateUrgencyScore(Task task) {
+        if (task.getStatus() == TaskStatus.COMPLETED) {
+            return -1.0;
+        }
+
+        long daysRemaining = ChronoUnit.DAYS.between(LocalDate.now(), task.getDueDate());
+        double effortBonus = task.getEstimatedHours() * HOURS_WEIGHT;
+
+        if (daysRemaining < 0) {
+            return OVERDUE_BASE_SCORE + (Math.abs(daysRemaining) * OVERDUE_DAILY_PENALTY) + effortBonus;
+        }
+
+        return (100.0 / (daysRemaining + 1)) + effortBonus;
+    }
+
+
+    public PriorityLevel classifyPriority(Task task) {
+        if (task.getStatus() == TaskStatus.COMPLETED) {
+            return PriorityLevel.COMPLETED;
+        }
+
+        double score = calculateUrgencyScore(task);
+        if (score >= 90.0) {
+            return PriorityLevel.CRITICAL;
+        } else if (score >= 55.0) {
+            return PriorityLevel.HIGH;
+        } else if (score >= 30.0) {
+            return PriorityLevel.MEDIUM;
+        } else {
+            return PriorityLevel.LOW;
+        }
+    }
+
+    public List<Task> sortTasksByUrgency(List<Task> tasks) {
+        return tasks.stream()
+                .sorted(Comparator.comparingDouble(this::calculateUrgencyScore).reversed())
+                .collect(Collectors.toList());
+    }
+
+  
+    public double calculateRequiredDailyHours(Task task) {
+        if (task.getStatus() == TaskStatus.COMPLETED) {
+            return 0.0;
+        }
+        long daysRemaining = ChronoUnit.DAYS.between(LocalDate.now(), task.getDueDate());
+        if (daysRemaining <= 0) {
+            return task.getEstimatedHours(); // Debe hacerla hoy mismo
+        }
+        return (double) task.getEstimatedHours() / daysRemaining;
+    }
+}
+=== TaskReportController.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.controller;
+import ec.edu.espe.ivstudio.unihelper.model.MongoConnection;
+import ec.edu.espe.ivstudio.unihelper.model.TaskPdfExporter;
+
+import java.awt.Desktop;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JTable;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class TaskReportController {
+    private final TaskPdfExporter pdfExporter;
+
+    public TaskReportController() {
+        this.pdfExporter = new TaskPdfExporter();
+    }
+
+    public File exportFromTable(File selectedFile, JTable tbTask) throws Exception {
+        File finalFile = pdfExporter.ensurePdfExtension(selectedFile);
+        List<String> headers = extractHeaders(tbTask);
+        List<List<String>> rows = extractRows(tbTask);
+        String currentUser = MongoConnection.currentUser;
+
+        pdfExporter.exportTasksToPdf(finalFile, currentUser, headers, rows);
+        return finalFile;
+    }
+
+    public void openFileIfSupported(File file) {
+        if (file != null && file.exists() && Desktop.isDesktopSupported()) {
+            try {
+                Desktop.getDesktop().open(file);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private List<String> extractHeaders(JTable table) {
+        List<String> headers = new ArrayList<>();
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            headers.add(table.getColumnName(i));
+        }
+        return headers;
+    }
+
+    private List<List<String>> extractRows(JTable table) {
+        List<List<String>> rows = new ArrayList<>();
+        for (int row = 0; row < table.getRowCount(); row++) {
+            List<String> rowValues = new ArrayList<>();
+            for (int col = 0; col < table.getColumnCount(); col++) {
+                Object val = table.getValueAt(row, col);
+                rowValues.add(val != null ? val.toString() : "");
+            }
+            rows.add(rowValues);
+        }
+        return rows;
+    }
+}
+=== AuthService.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+
+public class AuthService {
+    private final List<UserAccount> users;
+
+    public AuthService(List<UserAccount> users) {
+        this.users = users;
+    }
+
+    public boolean register(String username, String rawPassword) {
+        if (users.stream().anyMatch(u -> u.getUsername().equalsIgnoreCase(username))) {
+            return false; // User already exists
+        }
+        String hashed = hashPassword(rawPassword);
+        users.add(new UserAccount(username, hashed));
+        return true;
+    }
+
+    public boolean authenticate(String username, String rawPassword) {
+        String hashed = hashPassword(rawPassword);
+        return users.stream()
+                .anyMatch(u -> u.getUsername().equalsIgnoreCase(username) && u.getPasswordHash().equals(hashed));
+    }
+
+    private String hashPassword(String rawPassword) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 not available", e);
+        }
+    }
+
+    public List<UserAccount> getUsers() {
+        return users;
+    }
+}
+
+=== BudgetCalculation.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import java.util.List;
+
+public class BudgetCalculation {
+    private SpendingTier tier;
+    private boolean eatAtCampus;
+    private boolean usesPersonalCar;
+    private List<String> keywords;
+    private long calculatedBudgetCents;
+
+    public BudgetCalculation(SpendingTier tier, boolean eatAtCampus, boolean usesPersonalCar,
+            List<String> keywords, long calculatedBudgetCents) {
+        this.tier = tier;
+        this.eatAtCampus = eatAtCampus;
+        this.usesPersonalCar = usesPersonalCar;
+        this.keywords = keywords;
+        this.calculatedBudgetCents = calculatedBudgetCents;
+    }
+
+    public SpendingTier getTier() { return tier; }
+    public boolean isEatAtCampus() { return eatAtCampus; }
+    public boolean isUsesPersonalCar() { return usesPersonalCar; }
+    public List<String> getKeywords() { return keywords; }
+    public long getCalculatedBudgetCents() { return calculatedBudgetCents; }
+}
+=== BudgetService.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+import java.util.List;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+public class BudgetService {
+
+    private static final long ACADEMIC_SURCHARGE_CENTS = 1000L;
+    private static final long EAT_OUT_LUNCH_CENTS = 350L;
+    private static final long PERSONAL_CAR_COMMUTE_CENTS = 400L;
+    private static final long PUBLIC_BUS_COMMUTE_CENTS = 50L;
+
+    public long calculateDailyBudget(
+            SpendingTier tier,
+            boolean eatAtCampus,
+            boolean usesPersonalCar,
+            List<String> detectedKeywords
+    ) {
+        long dailyTotal = tier.getBaseAllowanceCents();
+
+        if (eatAtCampus) {
+            dailyTotal += EAT_OUT_LUNCH_CENTS;
+        }
+
+        dailyTotal += usesPersonalCar ? PERSONAL_CAR_COMMUTE_CENTS : PUBLIC_BUS_COMMUTE_CENTS;
+
+        boolean hasSpecialActivity = detectedKeywords.stream()
+                .map(String::toLowerCase)
+                .anyMatch(kw -> kw.contains("exam") || kw.contains("laboratory") || kw.contains("lab"));
+
+        if (hasSpecialActivity) {
+            dailyTotal += ACADEMIC_SURCHARGE_CENTS;
+        }
+
+        return dailyTotal;
+    }
+
+    public static String formatCentsToCurrency(long cents) {
+        return String.format("$%.2f", cents / 100.0);
+    }
+}
+
+=== CalendarEvent.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class CalendarEvent {
+    private String title;
+    private String date;
+    private String time;
+    private String description;
+    
+    public CalendarEvent(){
+        
+    }    
+
+    public CalendarEvent(String title, String date, String time, String description) {
+        this.title = title;
+        this.date = date;
+        this.time = time;
+        this.description = description;
+    }
+
+    /**
+     * @return the title
+     */
+    public String getTitle() {
+        return title;
+    }
+
+    /**
+     * @param title the title to set
+     */
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    /**
+     * @return the date
+     */
+    public String getDate() {
+        return date;
+    }
+
+    /**
+     * @param date the date to set
+     */
+    public void setDate(String date) {
+        this.date = date;
+    }
+
+    /**
+     * @return the time
+     */
+    public String getTime() {
+        return time;
+    }
+
+    /**
+     * @param time the time to set
+     */
+    public void setTime(String time) {
+        this.time = time;
+    }
+
+    /**
+     * @return the description
+     */
+    public String getDescription() {
+        return description;
+    }
+
+    /**
+     * @param description the description to set
+     */
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    @Override
+    public String toString() {
+        return "CalendarEvent{" + "title=" + title + ", date=" + date + ", time=" + time + ", description=" + description + '}';
+    }
+    
+    
+}
+=== CsvStorage.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class CsvStorage {
+    public static boolean exportUserSummaryToCsv(String filename, UserAccount user) {
+        if (user == null) {
+            return false;
+        }
+
+        try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
+            // 1. EVENTOS DE CALENDARIO
+            writer.println("=== CALENDAR EVENTS ===");
+            writer.println("Title,Date,Time,Description");
+            if (user.getCalendarEvents() != null) {
+                for (CalendarEvent event : user.getCalendarEvents()) {
+                    writer.printf("\"%s\",%s,%s,\"%s\"%n",
+                            escape(event.getTitle()),
+                            escape(event.getDate()),
+                            escape(event.getTime()),
+                            escape(event.getDescription()));
+                }
+            }
+
+            // 2. CALIFICACIONES / NOTAS
+            writer.println("\n=== GRADES ===");
+            writer.println("GradeName,Score,WeightPercentage");
+            if (user.getGrades() != null) {
+                for (GradeItem grade : user.getGrades()) {
+                    writer.printf("\"%s\",%.2f,%.2f%n",
+                            escape(grade.getName()),
+                            grade.getScore(),
+                            grade.getWeight());
+                }
+            }
+
+
+            writer.println("\n=== STUDY SESSIONS ===");
+            writer.println("Topic,DurationMinutes");
+            if (user.getStudySessions() != null) {
+                for (StudySession session : user.getStudySessions()) {
+                    writer.printf("\"%s\",%d%n",
+                            escape(session.getTopic()),
+                            session.getDurationMinutes());
+                }
+            }
+
+            return true;
+        } catch (IOException e) {
+            System.err.println("Error saving CSV report to " + filename + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static String escape(String value) {
+        if (value == null) return "";
+        return value.replace("\"", "\"\"");
+    }
+    
+    
+    
+}
+=== GradeItem.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class GradeItem {
+    private String name;
+    private double score;
+    private double weight;
+
+    public GradeItem(String name, double score, double weight) {
+        this.name = name;
+        this.score = score;
+        this.weight = weight;
+    }
+
+    /**
+     * @return the name
+     */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * @param name the name to set
+     */
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    /**
+     * @return the score
+     */
+    public double getScore() {
+        return score;
+    }
+
+    /**
+     * @param score the score to set
+     */
+    public void setScore(double score) {
+        this.score = score;
+    }
+
+    /**
+     * @return the weight
+     */
+    public double getWeight() {
+        return weight;
+    }
+
+    /**
+     * @param weight the weight to set
+     */
+    public void setWeight(double weight) {
+        this.weight = weight;
+    }
+
+    @Override
+    public String toString() {
+        return "GradeItem{" + "name=" + name + ", score=" + score + ", weight=" + weight + '}';
+    }
+    
+    
+    
+}
+=== JsonStorage.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.List;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+public class JsonStorage {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static <T> boolean saveListToFile(String filename, List<T> data) {
+        try (FileWriter writer = new FileWriter(filename)) {
+            GSON.toJson(data, writer);
+            return true;
+        } catch (IOException e) {
+            System.err.println("Error saving data to " + filename + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static <T> List<T> loadListFromFile(String filename, Class<T> clazz) {
+        File file = new File(filename);
+        if (!file.exists()) {
+            return new ArrayList<>();
+        }
+
+        try (FileReader reader = new FileReader(file)) {
+            Type type = TypeToken.getParameterized(List.class, clazz).getType();
+            List<T> result = GSON.fromJson(reader, type);
+            return result != null ? result : new ArrayList<>();
+        } catch (IOException e) {
+            System.err.println("Error reading " + filename + ": " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+}
+=== MongoConnection.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoDatabase;
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class MongoConnection {
+    private static final String CONNECTION_STRING = "mongodb+srv://tpnn00_db_user:gq5TcVM2bXXy8VIz@cluster0.ked2pe7.mongodb.net/";
+    private static final String DATABASE_NAME = "UniHelperDB";
+    public static String currentUser = "";
+
+    public static MongoDatabase getDatabase() {
+        MongoClient mongoClient = MongoClients.create(CONNECTION_STRING);
+        return mongoClient.getDatabase(DATABASE_NAME);
+    }
+    
+    public static String hashPassword(String password) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(password.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            throw new RuntimeException("Error hashing password", e);
+        }
+    }   
+}
+=== PriorityLevel.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public enum PriorityLevel {
+    CRITICAL("CrÃ­tica"),
+    HIGH("Alta"),
+    MEDIUM("Media"),
+    LOW("Baja"),
+    COMPLETED("Completada");
+
+    private final String label;
+
+    PriorityLevel(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}
+=== RoomIdentifier.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+import java.util.regex.Pattern;
+
+public record RoomIdentifier(String block, String roomNumber) {
+    private static final Pattern BLOCK_PATTERN = Pattern.compile("^[A-Ha-h]$");
+    private static final Pattern ROOM_PATTERN = Pattern.compile("^[0-9]{1,3}[A-Za-z]?$");
+
+    public RoomIdentifier {
+        if (!BLOCK_PATTERN.matcher(block).matches()) {
+            throw new IllegalArgumentException("Invalid Block code. Must be between A and H.");
+        }
+        if (!ROOM_PATTERN.matcher(roomNumber).matches()) {
+            throw new IllegalArgumentException("Invalid room number format.");
+        }
+    }
+
+    public String formatted() {
+        return block.toUpperCase() + "-" + roomNumber;
+    }
+}
+
+=== ScheduleService.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ScheduleService {
+    public record AcademicBlock(
+            DayOfWeek dayOfWeek,
+            RoomIdentifier room,
+            String subjectName,
+            List<String> keywords
+    ) {}
+
+    private final List<AcademicBlock> currentWeekBlocks;
+
+    public ScheduleService() {
+        this(new ArrayList<>());
+    }
+
+    public ScheduleService(List<AcademicBlock> currentWeekBlocks) {
+        this.currentWeekBlocks = currentWeekBlocks;
+    }
+
+    public void addOrUpdateBlock(AcademicBlock block, LocalDate currentDate) {
+        DayOfWeek today = currentDate.getDayOfWeek();
+
+        // Business rule: Can only edit today or future days in the Monday-Sunday week
+        if (block.dayOfWeek().getValue() < today.getValue()) {
+            throw new IllegalStateException("Restricted: Cannot edit or add schedules for past days (" + block.dayOfWeek() + ").");
+        }
+
+        currentWeekBlocks.removeIf(b -> b.dayOfWeek() == block.dayOfWeek() && b.room().equals(block.room()));
+        currentWeekBlocks.add(block);
+    }
+
+    public List<AcademicBlock> getBlocksForDay(DayOfWeek day) {
+        return currentWeekBlocks.stream()
+                .filter(b -> b.dayOfWeek() == day)
+                .toList();
+    }
+}
+=== SpendingTier.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+public enum SpendingTier {
+    SAVE(1.0, 500L),
+    RECOMMENDED(1.5, 800L),
+    SOCIAL(2.2, 1400L);
+
+    private final double multiplier;
+    private final long baseAllowanceCents;
+
+    SpendingTier(double multiplier, long baseAllowanceCents) {
+        this.multiplier = multiplier;
+        this.baseAllowanceCents = baseAllowanceCents;
+    }
+
+    public double getMultiplier() { return multiplier; }
+    public long getBaseAllowanceCents() { return baseAllowanceCents; }
+}
+=== StudySession.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Danilo Simba, @ESPE
+ */
+public class StudySession {
+    private String topic;
+    private int durationMinutes;
+
+    public StudySession(String topic, int durationMinutes) {
+        this.topic = topic;
+        this.durationMinutes = durationMinutes;
+    }
+
+    /**
+     * @return the topic
+     */
+    public String getTopic() {
+        return topic;
+    }
+
+    /**
+     * @param topic the topic to set
+     */
+    public void setTopic(String topic) {
+        this.topic = topic;
+    }
+
+    /**
+     * @return the durationMinutes
+     */
+    public int getDurationMinutes() {
+        return durationMinutes;
+    }
+
+    /**
+     * @param durationMinutes the durationMinutes to set
+     */
+    public void setDurationMinutes(int durationMinutes) {
+        this.durationMinutes = durationMinutes;
+    }
+
+    @Override
+    public String toString() {
+        return "StudySession{" + "topic=" + topic + ", durationMinutes=" + durationMinutes + '}';
+    }
+    
+}
+=== Subject.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class Subject {
+    private String id;
+    private String name;
+    private int creditHours;
+
+    
+    public Subject(String id, String name, int creditHours) {
+        this.id = id;
+        this.name = name;
+        this.creditHours = creditHours;
+    }
+
+    /**
+     * @return the id
+     */
+    public String getId() {
+        return id;
+    }
+
+    /**
+     * @param id the id to set
+     */
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    /**
+     * @return the name
+     */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * @param name the name to set
+     */
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    /**
+     * @return the creditHours
+     */
+    public int getCreditHours() {
+        return creditHours;
+    }
+
+    /**
+     * @param creditHours the creditHours to set
+     */
+    public void setCreditHours(int creditHours) {
+        this.creditHours = creditHours;
+    }
+
+    @Override
+    public String toString() {
+        return "Subject{" + "id=" + id + ", name=" + name + ", creditHours=" + creditHours + '}';
+    }
+  
+    
+}
+=== Task.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class Task {
+    private String id;
+    private String title;
+    private LocalDate dueDate;
+    private int estimatedHours;
+    private TaskStatus status;
+    private Subject subject;
+
+    public Task(String id, String title, LocalDate dueDate, int estimatedHours, Subject subject) {
+        this.id = id;
+        this.title = title;
+        this.dueDate = dueDate;
+        this.estimatedHours = estimatedHours;
+        this.status = TaskStatus.PENDING;
+        this.subject = subject;
+    }
+    
+    public String calculatePriority(){
+        long daysUntilDue=ChronoUnit.DAYS.between(LocalDate.now(),dueDate);
+        if(daysUntilDue<0){
+            return "OVERDUE";
+        }else if(daysUntilDue<=2){
+            return "URGENT";
+        }else if(daysUntilDue<=4||estimatedHours>=6){
+            return "HIGH";
+        }else{
+        return "LOW";
+        }
+ 
+
+    }
+    
+    public boolean isOverdue() {
+    return dueDate.isBefore(LocalDate.now()) && status != TaskStatus.COMPLETED;
+    }
+    
+    public String getBreakReminder() {
+        int breaks = estimatedHours / 2;
+        if (breaks == 0) {
+            return "Short task: no break needed.";
+        }
+        return "Take " + breaks + " 10-minute break(s) during this task.";
+    }
+    
+
+    public String getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public int getEstimatedHours() {
+        return estimatedHours;
+    }
+
+    public TaskStatus getStatus() {
+        return status;
+    }
+
+    public Subject getSubject() {
+        return subject;
+    }
+    
+    public void setStatus(TaskStatus status){
+        this.status=status;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("[%s] %s | Subject: %s | Due: %s | Status: %s | Priority: %s",
+            id, title, subject.getName(), dueDate, status, calculatePriority());
+        }
+    
+    
+   
+}
+=== TaskMenu.java ===
+
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import ec.edu.espe.ivstudio.unihelper.controller.TaskManager;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class TaskMenu {
+    private final Scanner scanner;
+    private final TaskManager manager;
+
+    public TaskMenu(Scanner scanner, TaskManager manager) {
+        this.scanner = scanner;
+        this.manager = manager;
+    }
+
+    public void addTask() {
+        System.out.println("\n--- ADD TASK ---");
+
+        System.out.print("Subject ID (e.g. POO01): ");
+        String subjectId = scanner.nextLine().trim().toUpperCase();
+        if (subjectId.isEmpty()) {
+            System.out.println("The ID cannot be empty.");
+            return;
+        }
+
+        boolean exists = false;
+        for (Subject subject : manager.getSubjects()) {
+            if (subject.getId().equalsIgnoreCase(subjectId)) {
+                exists = true;
+            }
+        }
+
+        if (!exists) {
+            System.out.print("Subject name: ");
+            String name = scanner.nextLine().trim();
+            if (name.isEmpty()) {
+                System.out.println("The name cannot be empty.");
+                return;
+            }
+            
+        int credits;
+        try {
+            System.out.print("Credits: ");
+            credits = Integer.parseInt(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Credits must be a number.");
+            return;
+        }
+        if (credits < 1) {
+            System.out.println("Credits must be greater than 0.");
+            return;
+        }
+        
+        manager.addSubject(subjectId, name, credits);
+        System.out.println("Subject " + subjectId + " saved successfully.");
+        }
+
+        System.out.print("Task Title: ");
+        String title = scanner.nextLine().trim();
+        if (title.isEmpty()) {
+            System.out.println("The title cannot be empty.");
+            return;
+        }
+
+        LocalDate dueDate;
+        try {
+            System.out.print("Deadline date (YYYY-MM-DD): ");
+            dueDate = LocalDate.parse(scanner.nextLine().trim());
+        } catch (DateTimeParseException e) {
+            System.out.println("Invalid date. Use YYYY-MM-DD format.");
+            return;
+        }
+
+        int priority;
+        try {
+            System.out.print("Priority (1 = Urgent, 2 = Important, 3 = Less important): ");
+            priority = Integer.parseInt(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Priority must be a number.");
+            return;
+        }
+        if (priority < 1 || priority > 3) {
+            System.out.println("Priority must be between 1 and 3.");
+            return;
+        }
+
+        int n = manager.getTasks().size() + 1;
+        String taskId;
+        boolean taken;
+        do {
+            taskId = String.format("TSK-%02d", n++);
+            taken = false;
+            for (Task t : manager.getTasks()) {
+                if (t.getId().equalsIgnoreCase(taskId)) {
+                    taken = true;
+                }
+            }
+        } while (taken);
+
+        manager.createTask(taskId, title, dueDate, priority, subjectId);
+        System.out.println("Task " + taskId + " created for " + subjectId + ".");
+    }
+
+    public void filterBySubject() {
+        System.out.println("\n--- TASK FILTER ---");
+
+        if (manager.getSubjects().isEmpty()) {
+            System.out.println("No subjects registered.");
+            return;
+        }
+
+        System.out.println("Available subjects:");
+        for (Subject s : manager.getSubjects()) {
+            System.out.println("- " + s.getId() + " (" + s.getName() + ")");
+        }
+
+        String subjectId;
+        do {
+            System.out.print("Subject ID to filter (or 'exit'): ");
+            subjectId = scanner.nextLine().trim();
+            if (!subjectId.equalsIgnoreCase("exit")) {
+                List<Task> filtered = manager.filterBySubject(subjectId);
+                if (filtered.isEmpty()) {
+                    System.out.println("No tasks for that subject.");
+                } else {
+                    for (Task t : filtered) {
+                        System.out.println(t);
+                    }
+                }
+            }
+        } while (!subjectId.equalsIgnoreCase("exit"));
+    }
+        public void changeTaskStatus() {
+        System.out.println("\n--- CHANGE TASK STATUS ---");
+
+        if (manager.getTasks().isEmpty()) {
+            System.out.println("No tasks registered.");
+            return;
+        }
+
+        for (Task t : manager.getTasks()) {
+            System.out.println(t);
+        }
+
+        System.out.print("Task ID (e.g. TSK-01): ");
+        String taskId = scanner.nextLine().trim().toUpperCase();
+        if (taskId.isEmpty()) {
+            System.out.println("The ID cannot be empty.");
+            return;
+        }
+
+        System.out.println("New status:");
+        System.out.println("1. PENDING");
+        System.out.println("2. IN_PROGRESS");
+        System.out.println("3. DONE");
+        System.out.print("Option: ");
+
+        int option;
+        try {
+            option = Integer.parseInt(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Option must be a number.");
+            return;
+        }
+
+        TaskStatus newStatus;
+        switch (option) {
+            case 1:
+                newStatus = TaskStatus.PENDING;
+                break;
+            case 2:
+                newStatus = TaskStatus.IN_PROGRESS;
+                break;
+            case 3:
+                newStatus = TaskStatus.COMPLETED;
+                break;
+            default:
+                System.out.println("Invalid option.");
+                return;
+        }
+
+        manager.updateStatus(taskId, newStatus);
+        System.out.println("Status updated.");
+    }
+}
+=== TaskPdfExporter.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.model;
+
+
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import java.awt.Color;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+
+public class TaskPdfExporter {
+
+    private static final Color HEADER_BLUE = new Color(41, 128, 185);
+    
+    public void exportTasksToPdf(
+            File targetFile,
+            String studentName,
+            List<String> headers,
+            List<List<String>> rows
+    ) throws DocumentException, IOException {
+
+        File normalizedFile = ensurePdfExtension(targetFile);
+        Document document = new Document();
+
+        try (FileOutputStream fos = new FileOutputStream(normalizedFile)) {
+            PdfWriter writer = PdfWriter.getInstance(document, fos);
+            document.open();
+
+            addHeader(document, studentName);
+            addTasksTable(document, headers, rows);
+
+            document.close();
+            writer.close();
+        }
+    }
+
+    public File ensurePdfExtension(File file) {
+        if (!file.getName().toLowerCase().endsWith(".pdf")) {
+            return new File(file.getAbsolutePath() + ".pdf");
+        }
+        return file;
+    }
+
+    private void addHeader(Document document, String studentName) throws DocumentException {
+        Font titleFont = new Font(Font.HELVETICA, 18, Font.BOLD);
+        Font subFont = new Font(Font.HELVETICA, 11, Font.NORMAL);
+
+        Paragraph title = new Paragraph("Uni Helper - Tasks Report", titleFont);
+        title.setAlignment(Element.ALIGN_CENTER);
+        document.add(title);
+
+        String safeStudent = (studentName != null && !studentName.isBlank()) ? studentName : "Unknown";
+        Paragraph userInfo = new Paragraph(
+                "Student: " + safeStudent + "   |   Date: " + LocalDate.now(),
+                subFont
+        );
+        userInfo.setAlignment(Element.ALIGN_CENTER);
+        userInfo.setSpacingAfter(20);
+        document.add(userInfo);
+    }
+
+    private void addTasksTable(
+            Document document,
+            List<String> headers,
+            List<List<String>> rows
+    ) throws DocumentException {
+
+        int colCount = headers.size();
+        PdfPTable pdfTable = new PdfPTable(colCount);
+        pdfTable.setWidthPercentage(100);
+
+        Font headerFont = new Font(Font.HELVETICA, 12, Font.BOLD, Color.WHITE);
+        for (String headerText : headers) {
+            PdfPCell cell = new PdfPCell(new Phrase(headerText, headerFont));
+            cell.setBackgroundColor(HEADER_BLUE);
+            cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+            cell.setPadding(6);
+            pdfTable.addCell(cell);
+        }
+
+        Font bodyFont = new Font(Font.HELVETICA, 10, Font.NORMAL);
+        for (List<String> rowData : rows) {
+            for (int col = 0; col < colCount; col++) {
+                String value = (col < rowData.size() && rowData.get(col) != null)
+                        ? rowData.get(col)
+                        : "";
+                PdfPCell cell = new PdfPCell(new Phrase(value, bodyFont));
+                cell.setPadding(5);
+                pdfTable.addCell(cell);
+            }
+        }
+
+        document.add(pdfTable);
+    }
+}
+=== TaskStatus.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public enum TaskStatus {
+    PENDING,
+    IN_PROGRESS,
+    COMPLETED
+
+    
+}
+=== UserAccount.java ===
+package ec.edu.espe.ivstudio.unihelper.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Tomas Tapia, IV Studio, @ESPE
+ */
+public class UserAccount {
+    private String username;
+    private String passwordHash;
+
+    private List<Task> tasks = new ArrayList<>();
+    private List<CalendarEvent> calendarEvents = new ArrayList<>();
+    private List<GradeItem> grades = new ArrayList<>();
+    private List<StudySession> studySessions = new ArrayList<>();
+    private List<ScheduleService.AcademicBlock> scheduleBlocks = new ArrayList<>();
+    private List<BudgetCalculation> budgetCalculations = new ArrayList<>();
+
+    public UserAccount() {}
+
+    public UserAccount(String username, String passwordHash) {
+        this.username = username;
+        this.passwordHash = passwordHash;
+    }
+    public List<Task> getTasks() { return tasks; }
+    public List<CalendarEvent> getCalendarEvents() { return calendarEvents; }
+    public List<GradeItem> getGrades() { return grades; }
+    public List<StudySession> getStudySessions() { return studySessions; }
+    public List<ScheduleService.AcademicBlock> getScheduleBlocks() { return scheduleBlocks; }
+    public List<BudgetCalculation> getBudgetCalculations() { return budgetCalculations; }
+    public String getUsername() { return username; }
+    public String getPasswordHash() { return passwordHash; }
+}
+=== AppColors.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.utils;
+import java.awt.Color;
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class AppColors {
+    
+    private AppColors(){}
+    public static final Color BACKGROUND = Color.decode("#EAF0F8");    
+    public static final Color TEXT_PRIMARY = Color.decode("#1E293B");  
+    public static final Color BORDER = Color.decode("#CBD5E1");         
+    public static final Color BTN_PRIMARY = Color.decode("#2563EB");      
+    public static final Color BTN_SECONDARY = Color.decode("#64748B");   
+    public static final Color WHITE = Color.decode("#FFFFFF");       
+}
+
+=== ImageUtils.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.utils;
+
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+import java.awt.Image;
+import java.net.URL;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+
+public class ImageUtils {
+
+    private ImageUtils() {
+    }
+
+    public static void setScaledIcon(JLabel label, String resourcePath) {
+        URL imageUrl = ImageUtils.class.getResource(resourcePath);
+
+        if (imageUrl == null) {
+            System.err.println("Error: No se encontrÃ³ la imagen en " + resourcePath);
+            return;
+        }
+
+        int width = label.getWidth() > 0 ? label.getWidth() : label.getPreferredSize().width;
+        int height = label.getHeight() > 0 ? label.getHeight() : label.getPreferredSize().height;
+
+        if (width <= 0 || height <= 0) {
+            System.err.println("Error: El JLabel debe tener un tamaÃ±o mayor a 0.");
+            return;
+        }
+
+        ImageIcon originalIcon = new ImageIcon(imageUrl);
+        Image scaledImage = originalIcon.getImage().getScaledInstance(
+                width,
+                height,
+                Image.SCALE_SMOOTH
+        );
+        label.setIcon(new ImageIcon(scaledImage));
+    }
+}
+=== UIUtils.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.utils;
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class UIUtils {
+
+    private UIUtils() {
+    }
+
+    public static void applyTheme(JFrame frame) {
+        frame.getContentPane().setBackground(AppColors.BACKGROUND);
+        styleContainer(frame.getContentPane());
+    }
+
+    private static void styleContainer(Container container) {
+        for (Component comp : container.getComponents()) {
+            if (comp instanceof JPanel panel) {
+                panel.setBackground(AppColors.BACKGROUND);
+                styleContainer(panel); // Estiliza lo que haya dentro del panel
+            } else if (comp instanceof JLabel label) {
+                label.setForeground(AppColors.TEXT_PRIMARY);
+            } else if (comp instanceof JTextField field) {
+                field.setBackground(AppColors.WHITE);
+                field.setForeground(AppColors.TEXT_PRIMARY);
+                field.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(AppColors.BORDER, 1),
+                        BorderFactory.createEmptyBorder(5, 10, 5, 10)
+                ));
+            } else if (comp instanceof JButton button) {
+                styleButton(button, AppColors.BTN_PRIMARY, AppColors.WHITE);
+            }
+        }
+    }
+
+    public static void styleButton(JButton button, Color bg, Color fg) {
+        button.setBackground(bg);
+        button.setForeground(fg);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(true);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
+    }
+}
+=== FrmLoading.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+import ec.edu.espe.ivstudio.unihelper.utils.AppColors;
+import ec.edu.espe.ivstudio.unihelper.utils.ImageUtils;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import java.awt.Color;
+import javax.swing.Timer;
+import javax.swing.plaf.basic.BasicProgressBarUI;
+/**
+ *
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+
+public class FrmLoading extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmLoading.class.getName());
+
+    /**
+     * Creates new form FrmLoading
+     */
+
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    public FrmLoading() {
+    initComponents();
+    this.setLocationRelativeTo(null);
+    UIUtils.applyTheme(this); // Aplica el fondo azul pÃ¡lido
+    ImageUtils.setScaledIcon(lblLogo, "/images/logo.png");
+    startLoading();
+    }
+
+private void startLoading() {
+
+    pbLoading.setUI(new BasicProgressBarUI() {
+        @Override
+        protected Color getSelectionBackground() {
+            return AppColors.WHITE; 
+        }
+
+        @Override
+        protected Color getSelectionForeground() {
+            return AppColors.WHITE; 
+        }
+    });
+
+
+pbLoading.setForeground(AppColors.BTN_PRIMARY); 
+pbLoading.setBackground(AppColors.TEXT_PRIMARY); 
+    pbLoading.setMaximum(100);
+    pbLoading.setValue(0);
+
+    Timer timer = new Timer(50, e -> {
+        int currentProgress = pbLoading.getValue();
+        
+        if (currentProgress < 100) {
+            pbLoading.setValue(currentProgress + 1);
+        } else {
+            ((Timer) e.getSource()).stop(); 
+            openSplash();
+        }
+    });
+    
+    timer.start();
+}
+
+private void openSplash() {
+    UniHelperSplash splashWindow = new UniHelperSplash();
+    splashWindow.setVisible(true);
+    this.dispose();
+}
+    
+    
+    
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        pbLoading = new javax.swing.JProgressBar();
+        lblLogo = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setUndecorated(true);
+
+        pbLoading.setFont(new java.awt.Font("Berlin Sans FB Demi", 0, 10)); // NOI18N
+        pbLoading.setStringPainted(true);
+
+        lblLogo.setPreferredSize(new java.awt.Dimension(200, 200));
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(15, 15, 15)
+                        .addComponent(pbLoading, javax.swing.GroupLayout.PREFERRED_SIZE, 364, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(101, 101, 101)
+                        .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(23, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(26, 26, 26)
+                .addComponent(pbLoading, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(29, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmLoading().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JLabel lblLogo;
+    private javax.swing.JProgressBar pbLoading;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmLogin.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
+import org.bson.Document;
+import javax.swing.JOptionPane;
+import ec.edu.espe.ivstudio.unihelper.model.MongoConnection;
+import ec.edu.espe.ivstudio.unihelper.utils.AppColors;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import java.awt.Color;
+import java.awt.Cursor;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmLogin extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmLogin.class.getName());
+
+    /**
+     * Creates new form FrmLogin
+     */
+    public FrmLogin() {
+        initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this); 
+        UIUtils.styleButton(btnBack, AppColors.BTN_SECONDARY, AppColors.WHITE);
+    }
+    
+
+
+private void styleButton(JButton button, Color bg, Color fg) {
+    button.setBackground(bg);
+    button.setForeground(fg);
+    button.setFocusPainted(false);
+    button.setBorderPainted(false);
+    button.setOpaque(true);
+    button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    button.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
+}
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        lblTitle = new javax.swing.JLabel();
+        lblSubtitle = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        lblUser = new javax.swing.JLabel();
+        lblPassword = new javax.swing.JLabel();
+        txtUser = new javax.swing.JTextField();
+        txtPassword = new javax.swing.JPasswordField();
+        lblChangePassword = new javax.swing.JLabel();
+        jPanel3 = new javax.swing.JPanel();
+        btnContinue = new javax.swing.JButton();
+        btnBack = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblTitle.setText("Iniciar sesion");
+
+        lblSubtitle.setText("Bienvenido!");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(118, 118, 118)
+                        .addComponent(lblTitle))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(132, 132, 132)
+                        .addComponent(lblSubtitle)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(lblTitle)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(lblSubtitle)
+                .addContainerGap(18, Short.MAX_VALUE))
+        );
+
+        lblUser.setText("Usuario:");
+
+        lblPassword.setText("ContraseÃ±a:");
+
+        lblChangePassword.setText("Cambiar contraseÃ±a?");
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(23, 23, 23)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addComponent(txtPassword, javax.swing.GroupLayout.DEFAULT_SIZE, 295, Short.MAX_VALUE)
+                        .addComponent(lblPassword)
+                        .addComponent(txtUser)
+                        .addComponent(lblUser))
+                    .addComponent(lblChangePassword, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(14, 14, 14)
+                .addComponent(lblUser)
+                .addGap(9, 9, 9)
+                .addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(lblPassword)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(lblChangePassword)
+                .addContainerGap())
+        );
+
+        btnContinue.setText("Continuar");
+        btnContinue.addActionListener(this::btnContinueActionPerformed);
+
+        btnBack.setText("Regresar");
+        btnBack.addActionListener(this::btnBackActionPerformed);
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(67, 67, 67)
+                .addComponent(btnContinue)
+                .addGap(46, 46, 46)
+                .addComponent(btnBack)
+                .addContainerGap(69, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnContinue)
+                    .addComponent(btnBack))
+                .addContainerGap(30, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel2, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel3, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnContinueActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnContinueActionPerformed
+        // TODO add your handling code here:
+        String user = txtUser.getText().trim();
+        String password = new String(txtPassword.getPassword()).trim();
+        
+
+        if (user.isEmpty() || password.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter your username and password.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String encryptedPassword = MongoConnection.hashPassword(password);
+        
+        try {
+            MongoDatabase database = MongoConnection.getDatabase();
+            MongoCollection<Document> collection = database.getCollection("users");
+
+            Document foundUser = collection.find(
+                    Filters.and(
+                            Filters.eq("username", user),
+                            Filters.eq("password", encryptedPassword)
+                    )
+            ).first();
+
+            if (foundUser != null) {
+                MongoConnection.currentUser = user;
+                JOptionPane.showMessageDialog(this, "Welcome, " + user + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
+                new FrmMenu().setVisible(true);
+                this.dispose();
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid username or password.", "Access Denied", JOptionPane.ERROR_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error connecting to the database: " + e.getMessage(), "Connection Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnContinueActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        new UniHelperSplash().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmLogin().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnContinue;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JLabel lblChangePassword;
+    private javax.swing.JLabel lblPassword;
+    private javax.swing.JLabel lblSubtitle;
+    private javax.swing.JLabel lblTitle;
+    private javax.swing.JLabel lblUser;
+    private javax.swing.JPasswordField txtPassword;
+    private javax.swing.JTextField txtUser;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmMenu.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmMenu extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmMenu.class.getName());
+
+    /**
+     * Creates new form FrmMenu
+     */
+    public FrmMenu() {
+        initComponents();
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jMenuBar1 = new javax.swing.JMenuBar();
+        jMenu1 = new javax.swing.JMenu();
+        itmTask = new javax.swing.JMenuItem();
+        itmSubject = new javax.swing.JMenuItem();
+        itmSchedule = new javax.swing.JMenuItem();
+        jMenuItem8 = new javax.swing.JMenuItem();
+        jMenu2 = new javax.swing.JMenu();
+        jMenuItem4 = new javax.swing.JMenuItem();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 443, Short.MAX_VALUE)
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 258, Short.MAX_VALUE)
+        );
+
+        jMenu1.setText("Options");
+
+        itmTask.setText("Task");
+        itmTask.addActionListener(this::itmTaskActionPerformed);
+        jMenu1.add(itmTask);
+
+        itmSubject.setText("Subject");
+        itmSubject.addActionListener(this::itmSubjectActionPerformed);
+        jMenu1.add(itmSubject);
+
+        itmSchedule.setText("Schedule");
+        itmSchedule.addActionListener(this::itmScheduleActionPerformed);
+        jMenu1.add(itmSchedule);
+
+        jMenuItem8.setText("Budget");
+        jMenu1.add(jMenuItem8);
+
+        jMenuBar1.add(jMenu1);
+
+        jMenu2.setText("About");
+
+        jMenuItem4.setText("Exit");
+        jMenuItem4.addActionListener(this::jMenuItem4ActionPerformed);
+        jMenu2.add(jMenuItem4);
+
+        jMenuBar1.add(jMenu2);
+
+        setJMenuBar(jMenuBar1);
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
+        // TODO add your handling code here:
+        System.exit(0);
+    }//GEN-LAST:event_jMenuItem4ActionPerformed
+
+    private void itmTaskActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmTaskActionPerformed
+        // TODO add your handling code here:
+        new FrmTask().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_itmTaskActionPerformed
+
+    private void itmSubjectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSubjectActionPerformed
+        // TODO add your handling code here:
+        new FrmSubject().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_itmSubjectActionPerformed
+
+    private void itmScheduleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmScheduleActionPerformed
+        // TODO add your handling code here:
+        new FrmWeeklySchedule().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_itmScheduleActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmMenu().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JMenuItem itmSchedule;
+    private javax.swing.JMenuItem itmSubject;
+    private javax.swing.JMenuItem itmTask;
+    private javax.swing.JMenu jMenu1;
+    private javax.swing.JMenu jMenu2;
+    private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JMenuItem jMenuItem4;
+    private javax.swing.JMenuItem jMenuItem8;
+    private javax.swing.JPanel jPanel1;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmRegister.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
+import org.bson.Document;
+import javax.swing.JOptionPane;
+import ec.edu.espe.ivstudio.unihelper.model.MongoConnection;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmRegister extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmRegister.class.getName());
+
+    /**
+     * Creates new form FrmRegister
+     */
+    public FrmRegister() {
+        initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        txtUser = new javax.swing.JTextField();
+        txtPassword = new javax.swing.JPasswordField();
+        jPanel3 = new javax.swing.JPanel();
+        btnContinue = new javax.swing.JButton();
+        btnBack = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel1.setText("Register");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(137, 137, 137)
+                .addComponent(jLabel1)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(24, Short.MAX_VALUE)
+                .addComponent(jLabel1)
+                .addGap(20, 20, 20))
+        );
+
+        jLabel2.setText("User:");
+
+        jLabel3.setText("Password:");
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtUser)
+                    .addComponent(txtPassword)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel2)
+                            .addComponent(jLabel3))
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(jLabel2)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(8, 8, 8)
+                .addComponent(jLabel3)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(17, Short.MAX_VALUE))
+        );
+
+        btnContinue.setText("Continue");
+        btnContinue.addActionListener(this::btnContinueActionPerformed);
+
+        btnBack.setText("Back");
+        btnBack.addActionListener(this::btnBackActionPerformed);
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(56, 56, 56)
+                .addComponent(btnContinue)
+                .addGap(63, 63, 63)
+                .addComponent(btnBack)
+                .addContainerGap(67, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnContinue)
+                    .addComponent(btnBack))
+                .addContainerGap(15, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel2, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        new UniHelperSplash().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void btnContinueActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnContinueActionPerformed
+        // TODO add your handling code here:
+        String user = txtUser.getText().trim();
+        String password = new String(txtPassword.getPassword()).trim();
+
+        if (user.isEmpty() || password.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please fill in all fields.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        String encryptedPassword = MongoConnection.hashPassword(password);
+
+        try {
+            MongoDatabase database = MongoConnection.getDatabase();
+            MongoCollection<Document> collection = database.getCollection("users");
+
+            Document existingUser = collection.find(Filters.eq("username", user)).first();
+            if (existingUser != null) {
+                JOptionPane.showMessageDialog(this, "Username already exists. Please choose another one.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            Document newUser = new Document("username", user).append("password", encryptedPassword);
+
+            collection.insertOne(newUser);
+
+            JOptionPane.showMessageDialog(this, "User registered successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            new FrmLogin().setVisible(true);
+            this.dispose();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error connecting to MongoDB: " + e.getMessage(), "Connection Error", JOptionPane.ERROR_MESSAGE);
+        }
+
+    }//GEN-LAST:event_btnContinueActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmRegister().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnContinue;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JPasswordField txtPassword;
+    private javax.swing.JTextField txtUser;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmSubject.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmSubject extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmSubject.class.getName());
+
+    /**
+     * Creates new form FrmSubject
+     */
+    public FrmSubject() {
+        initComponents();
+        loadSubjectsAndTasks(null);
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
+    }
+    
+    private void loadSubjectsAndTasks(String subjectNameFilter) {
+        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) jTable1.getModel();
+        model.setRowCount(0); // Limpia la tabla
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> subjectsCol = database.getCollection("subjects");
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson subjectFilter = com.mongodb.client.model.Filters.eq("username", currentUser);
+            if (subjectNameFilter != null && !subjectNameFilter.isEmpty()) {
+                subjectFilter = com.mongodb.client.model.Filters.and(
+                        subjectFilter,
+                        com.mongodb.client.model.Filters.regex("name", subjectNameFilter, "i") // "i" ignora mayÃºsculas/minÃºsculas
+                );
+            }
+
+            for (org.bson.Document subDoc : subjectsCol.find(subjectFilter)) {
+                String subId = subDoc.getString("subjectId");
+                String subName = subDoc.getString("name");
+
+                org.bson.conversions.Bson taskFilter = com.mongodb.client.model.Filters.and(
+                        com.mongodb.client.model.Filters.eq("username", currentUser),
+                        com.mongodb.client.model.Filters.eq("subjectId", subId)
+                );
+
+                boolean hasTasks = false;
+                for (org.bson.Document taskDoc : tasksCol.find(taskFilter)) {
+                    hasTasks = true;
+                    model.addRow(new Object[]{
+                        subId,
+                        subName,
+                        taskDoc.getString("title"),
+                        taskDoc.getString("status")
+                    });
+                }
+
+                if (!hasTasks) {
+                    model.addRow(new Object[]{
+                        subId,
+                        subName,
+                        "No tasks yet",
+                        "-"
+                    });
+                }
+            }
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error loading subjects: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel2 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        jTable1 = new javax.swing.JTable();
+        jPanel3 = new javax.swing.JPanel();
+        btnFilter = new javax.swing.JButton();
+        btnBack = new javax.swing.JButton();
+        btnRefresh = new javax.swing.JButton();
+        jPanel1 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jTable1.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Subject Id", "Subject Name", "Tasks", "Status"
+            }
+        ));
+        jScrollPane1.setViewportView(jTable1);
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 553, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+        );
+
+        btnFilter.setText("Filter by Subject");
+        btnFilter.addActionListener(this::btnFilterActionPerformed);
+
+        btnBack.setText("Back");
+        btnBack.addActionListener(this::btnBackActionPerformed);
+
+        btnRefresh.setText("Show All");
+        btnRefresh.addActionListener(this::btnRefreshActionPerformed);
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap(28, Short.MAX_VALUE)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
+                    .addComponent(btnBack)
+                    .addComponent(btnFilter)
+                    .addComponent(btnRefresh))
+                .addGap(25, 25, 25))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(146, 146, 146)
+                .addComponent(btnRefresh)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnFilter)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnBack)
+                .addGap(30, 30, 30))
+        );
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel1.setText("Subject");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel1)
+                .addGap(333, 333, 333))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(21, Short.MAX_VALUE)
+                .addComponent(jLabel1)
+                .addGap(16, 16, 16))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        new FrmMenu().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void btnFilterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFilterActionPerformed
+        // TODO add your handling code here:
+        String subName = javax.swing.JOptionPane.showInputDialog(this, "Enter Subject Name to filter:");
+        if (subName != null) {
+            loadSubjectsAndTasks(subName.trim());
+        }
+    }//GEN-LAST:event_btnFilterActionPerformed
+
+    private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
+        // TODO add your handling code here:
+        loadSubjectsAndTasks(null);
+    }//GEN-LAST:event_btnRefreshActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmSubject().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnFilter;
+    private javax.swing.JButton btnRefresh;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTable jTable1;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmTask.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+import ec.edu.espe.ivstudio.unihelper.controller.TaskPriorityController;
+import ec.edu.espe.ivstudio.unihelper.controller.TaskReportController;
+import ec.edu.espe.ivstudio.unihelper.model.PriorityLevel;
+import ec.edu.espe.ivstudio.unihelper.model.Subject;
+import ec.edu.espe.ivstudio.unihelper.model.Task;
+import ec.edu.espe.ivstudio.unihelper.model.TaskStatus;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmTask extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmTask.class.getName());
+    private final TaskPriorityController priorityController = new TaskPriorityController();
+    /**
+     * Creates new form FrmTask
+     */
+    
+    public FrmTask() {
+        initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
+        loadTasks(null);
+    }
+    private final TaskReportController reportController = new TaskReportController();
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tbTask = new javax.swing.JTable();
+        jPanel2 = new javax.swing.JPanel();
+        btnBack = new javax.swing.JButton();
+        btnUrgent = new javax.swing.JButton();
+        btnHigh = new javax.swing.JButton();
+        btnLow = new javax.swing.JButton();
+        jLabel2 = new javax.swing.JLabel();
+        btnExport = new javax.swing.JButton();
+        jPanel3 = new javax.swing.JPanel();
+        jLabel3 = new javax.swing.JLabel();
+        jLabel4 = new javax.swing.JLabel();
+        jMenuBar1 = new javax.swing.JMenuBar();
+        jMenu1 = new javax.swing.JMenu();
+        itmAdd = new javax.swing.JMenuItem();
+        itmDelete = new javax.swing.JMenuItem();
+        itmUpdate = new javax.swing.JMenuItem();
+        jMenu2 = new javax.swing.JMenu();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        tbTask.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
+            },
+            new String [] {
+                "Subject ID", "Task Title", "Date", "Status", "Priority"
+            }
+        ));
+        jScrollPane1.setViewportView(tbTask);
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        btnBack.setText("Back");
+        btnBack.addActionListener(this::btnBackActionPerformed);
+
+        btnUrgent.setText("URGENT");
+        btnUrgent.addActionListener(this::btnUrgentActionPerformed);
+
+        btnHigh.setText("High");
+        btnHigh.addActionListener(this::btnHighActionPerformed);
+
+        btnLow.setText("Low");
+        btnLow.addActionListener(this::btnLowActionPerformed);
+
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel2.setText("Priority Level");
+
+        btnExport.setText("Export PDF");
+        btnExport.addActionListener(this::btnExportActionPerformed);
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(jLabel2)
+                    .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
+                        .addComponent(btnBack)
+                        .addComponent(btnUrgent)
+                        .addComponent(btnHigh)
+                        .addComponent(btnLow)
+                        .addComponent(btnExport)))
+                .addContainerGap(29, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
+                .addContainerGap(40, Short.MAX_VALUE)
+                .addComponent(jLabel2)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnLow)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnHigh)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnUrgent)
+                .addGap(124, 124, 124)
+                .addComponent(btnExport)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnBack)
+                .addContainerGap())
+        );
+
+        jLabel3.setText("Note: To view the tasks, click the Priority button. The tasks will be displayed according to the selected priority.");
+
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel4.setText("Tasks List");
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel3)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel4)
+                .addGap(190, 190, 190))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addComponent(jLabel3)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel4)
+                .addGap(0, 5, Short.MAX_VALUE))
+        );
+
+        jMenu1.setText("Task");
+
+        itmAdd.setText("Add/CRUD");
+        itmAdd.addActionListener(this::itmAddActionPerformed);
+        jMenu1.add(itmAdd);
+
+        itmDelete.setText("Delete");
+        itmDelete.addActionListener(this::itmDeleteActionPerformed);
+        jMenu1.add(itmDelete);
+
+        itmUpdate.setText("Update Status");
+        itmUpdate.addActionListener(this::itmUpdateActionPerformed);
+        jMenu1.add(itmUpdate);
+
+        jMenuBar1.add(jMenu1);
+
+        jMenu2.setText("About");
+        jMenuBar1.add(jMenu2);
+
+        setJMenuBar(jMenuBar1);
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+        private void loadTasks(String priorityFilter) {
+        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tbTask.getModel();
+    model.setRowCount(0);
+
+    try {
+        com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+        com.mongodb.client.MongoCollection<org.bson.Document> collection = database.getCollection("tasks");
+
+        org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.eq(
+                "username", ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser
+        );
+
+        // 1. Convertir documentos de MongoDB a objetos Task
+        List<Task> tasks = new ArrayList<>();
+        for (org.bson.Document doc : collection.find(filter)) {
+            String taskId = doc.getString("taskId");
+            String subjectId = doc.getString("subjectId");
+            String title = doc.getString("title");
+            String dateStr = doc.getString("date");
+            String statusStr = doc.getString("status");
+
+            LocalDate dueDate = (dateStr != null && !dateStr.isEmpty())
+                    ? LocalDate.parse(dateStr)
+                    : LocalDate.now();
+
+            // Si en Mongo aÃºn no guardas horas estimadas, usa 2 por defecto
+            int estimatedHours = doc.containsKey("estimatedHours") ? doc.getInteger("estimatedHours") : 2;
+
+            // Usamos subjectId como referencia en Subject
+            Subject subject = new Subject(subjectId, subjectId, 0);
+            Task task = new Task(taskId, title, dueDate, estimatedHours, subject);
+
+            if ("Completed".equalsIgnoreCase(statusStr)) {
+                task.setStatus(TaskStatus.COMPLETED);
+            }
+            tasks.add(task);
+        }
+
+        // 2. Aplicar la lÃ³gica de negocio: ordenar por puntaje de urgencia
+        List<Task> sortedTasks = priorityController.sortTasksByUrgency(tasks);
+
+        // 3. Llenar la tabla con la prioridad calculada
+        for (Task task : sortedTasks) {
+            PriorityLevel level = priorityController.classifyPriority(task);
+            double dailyHours = priorityController.calculateRequiredDailyHours(task);
+
+            // Filtrar si el usuario presionÃ³ Low, High o URGENT
+            if (priorityFilter != null && !priorityFilter.isEmpty()) {
+                boolean matches = (priorityFilter.equalsIgnoreCase("URGENT") && level == PriorityLevel.CRITICAL)
+                        || (priorityFilter.equalsIgnoreCase("High") && level == PriorityLevel.HIGH)
+                        || (priorityFilter.equalsIgnoreCase("Low") && (level == PriorityLevel.LOW || level == PriorityLevel.MEDIUM));
+                if (!matches) {
+                    continue;
+                }
+            }
+
+            model.addRow(new Object[]{
+                task.getSubject().getId(), // Si tu Subject usa otro getter para el ID, ajÃºstalo aquÃ­
+                task.getTitle(),
+                task.getDueDate().toString(),
+                task.getStatus().toString(),
+                level.getLabel() + String.format(" (%.1f h/dÃ­a)", dailyHours)
+            });
+        }
+    } catch (Exception e) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Error loading tasks: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+    }
+    }
+    
+    private void btnLowActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLowActionPerformed
+        // TODO add your handling code here:
+        loadTasks("Low");
+    }//GEN-LAST:event_btnLowActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        new FrmMenu().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void itmAddActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAddActionPerformed
+        // TODO add your handling code here:
+        new FrmTaskCUD().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_itmAddActionPerformed
+
+    private void btnHighActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHighActionPerformed
+        // TODO add your handling code here:
+        loadTasks("High");
+    }//GEN-LAST:event_btnHighActionPerformed
+
+    private void btnUrgentActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUrgentActionPerformed
+        // TODO add your handling code here:
+        loadTasks("URGENT");
+    }//GEN-LAST:event_btnUrgentActionPerformed
+
+    private void itmUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmUpdateActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tbTask.getSelectedRow();
+        if (selectedRow == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Please select a task from the table first.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String subjectId = tbTask.getValueAt(selectedRow, 0).toString();
+        String title = tbTask.getValueAt(selectedRow, 1).toString();
+
+        String[] statuses = {"Pending", "In Progress", "Completed"};
+        String newStatus = (String) javax.swing.JOptionPane.showInputDialog(this, "Select new Status:", "Update Task",
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, statuses, tbTask.getValueAt(selectedRow, 3));
+        if (newStatus == null) return;
+
+        String[] priorities = {"Low", "High", "Urgent"};
+        String newPriority = (String) javax.swing.JOptionPane.showInputDialog(this, "Select new Priority:", "Update Task",
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, priorities, tbTask.getValueAt(selectedRow, 4));
+        if (newPriority == null) return;
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            org.bson.conversions.Bson updates = com.mongodb.client.model.Updates.combine(
+                    com.mongodb.client.model.Updates.set("status", newStatus),
+                    com.mongodb.client.model.Updates.set("priority", newPriority)
+            );
+
+            tasksCol.updateOne(filter, updates);
+            javax.swing.JOptionPane.showMessageDialog(this, "Task updated successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            loadTasks(null); // Recarga la tabla al instante
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error updating task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_itmUpdateActionPerformed
+
+    private void itmDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmDeleteActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tbTask.getSelectedRow();
+        if (selectedRow == -1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Please select a task from the table first.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String subjectId = tbTask.getValueAt(selectedRow, 0).toString();
+        String title = tbTask.getValueAt(selectedRow, 1).toString();
+
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Are you sure you want to delete '" + title + "'?", "Confirm Delete", javax.swing.JOptionPane.YES_NO_OPTION);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            tasksCol.deleteOne(filter);
+            javax.swing.JOptionPane.showMessageDialog(this, "Task deleted successfully!", "Deleted", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            loadTasks(null); 
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error deleting task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_itmDeleteActionPerformed
+
+    private void btnExportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportActionPerformed
+        // TODO add your handling code here:
+        javax.swing.JFileChooser fileChooser = new javax.swing.JFileChooser();
+        fileChooser.setDialogTitle("Save Task Report as PDF");
+        fileChooser.setSelectedFile(new java.io.File("UniHelper_Tasks_Report.pdf"));
+
+        int userSelection = fileChooser.showSaveDialog(this);
+        if (userSelection != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+            java.io.File savedFile = reportController.exportFromTable(fileChooser.getSelectedFile(), tbTask);
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "PDF Report exported successfully!",
+                    "Success",
+                    javax.swing.JOptionPane.INFORMATION_MESSAGE
+            );
+            reportController.openFileIfSupported(savedFile);
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Error exporting PDF: " + e.getMessage(),
+                    "Error",
+                    javax.swing.JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }//GEN-LAST:event_btnExportActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmTask().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBack;
+    private javax.swing.JButton btnExport;
+    private javax.swing.JButton btnHigh;
+    private javax.swing.JButton btnLow;
+    private javax.swing.JButton btnUrgent;
+    private javax.swing.JMenuItem itmAdd;
+    private javax.swing.JMenuItem itmDelete;
+    private javax.swing.JMenuItem itmUpdate;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JMenu jMenu1;
+    private javax.swing.JMenu jMenu2;
+    private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTable tbTask;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmTaskCUD.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class FrmTaskCUD extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmTaskCUD.class.getName());
+
+    /**
+     * Creates new form FrmTaskCUD
+     */
+    public FrmTaskCUD() {
+        initComponents();
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jLabel6 = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        jLabel4 = new javax.swing.JLabel();
+        cmbStatus = new javax.swing.JComboBox<>();
+        jLabel5 = new javax.swing.JLabel();
+        dtDate = new com.toedter.calendar.JDateChooser();
+        cmbPriority = new javax.swing.JComboBox<>();
+        txtSubjectId = new javax.swing.JTextField();
+        txtTitle = new javax.swing.JTextField();
+        jLabel7 = new javax.swing.JLabel();
+        txtSubjectName = new javax.swing.JTextField();
+        jPanel3 = new javax.swing.JPanel();
+        btnSave = new javax.swing.JButton();
+        btnUpdate = new javax.swing.JButton();
+        btnDelete = new javax.swing.JButton();
+        btnCancel = new javax.swing.JButton();
+        jLabel10 = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel6.setText("ADD TASK");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel6)
+                .addGap(168, 168, 168))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(16, Short.MAX_VALUE)
+                .addComponent(jLabel6)
+                .addGap(19, 19, 19))
+        );
+
+        jLabel1.setText("Subject Id:");
+
+        jLabel2.setText("Title:");
+
+        jLabel3.setText("Priority:");
+
+        jLabel4.setText("Date");
+
+        cmbStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "In Progress", "Completed", "Overdue" }));
+
+        jLabel5.setText("Status");
+
+        cmbPriority.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Low", "High", "URGENT" }));
+
+        jLabel7.setText("Subject Name:");
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGap(28, 28, 28)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel3, javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(jLabel2, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.TRAILING))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel2Layout.createSequentialGroup()
+                                .addComponent(cmbPriority, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(68, 68, 68))
+                            .addGroup(jPanel2Layout.createSequentialGroup()
+                                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(txtTitle, javax.swing.GroupLayout.DEFAULT_SIZE, 141, Short.MAX_VALUE)
+                                    .addGroup(jPanel2Layout.createSequentialGroup()
+                                        .addComponent(txtSubjectId, javax.swing.GroupLayout.PREFERRED_SIZE, 46, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(0, 0, Short.MAX_VALUE)))
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED))))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jLabel7)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(txtSubjectName, javax.swing.GroupLayout.PREFERRED_SIZE, 135, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)))
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(dtDate, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(cmbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(20, 20, 20))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jLabel1)
+                        .addComponent(txtSubjectId, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel4)
+                                .addComponent(txtSubjectName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabel7))
+                            .addComponent(dtDate, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(8, 8, 8)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel5)
+                            .addComponent(cmbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtTitle, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel2))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbPriority, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel3))
+                .addGap(15, 15, 15))
+        );
+
+        btnSave.setText("Save");
+        btnSave.addActionListener(this::btnSaveActionPerformed);
+
+        btnUpdate.setText("Update");
+        btnUpdate.addActionListener(this::btnUpdateActionPerformed);
+
+        btnDelete.setText("Delete");
+        btnDelete.addActionListener(this::btnDeleteActionPerformed);
+
+        btnCancel.setText("Cancel");
+        btnCancel.addActionListener(this::btnCancelActionPerformed);
+
+        jLabel10.setText("Note: Make sure Subject Name and Subject ID match");
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnSave)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnUpdate)
+                .addGap(12, 12, 12)
+                .addComponent(btnDelete)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnCancel)
+                .addGap(31, 31, 31))
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel10)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
+                .addContainerGap(10, Short.MAX_VALUE)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnSave)
+                    .addComponent(btnUpdate)
+                    .addComponent(btnDelete)
+                    .addComponent(btnCancel))
+                .addGap(18, 18, 18)
+                .addComponent(jLabel10)
+                .addContainerGap())
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveActionPerformed
+        // TODO add your handling code here                                      
+        String subjectId = txtSubjectId.getText().trim().toUpperCase();
+        String subjectName = txtSubjectName.getText().trim();
+        String title = txtTitle.getText().trim();
+        String priority = cmbPriority.getSelectedItem().toString();
+        String status = cmbStatus.getSelectedItem().toString();
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        String dateStr = (dtDate.getDate() != null) ? sdf.format(dtDate.getDate()) : "";
+
+        if (subjectId.isEmpty() || title.isEmpty() || dateStr.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Please fill in Subject ID, Title, and Date.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> subjectsCol = database.getCollection("subjects");
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.Document existingSubject = subjectsCol.find(
+                    com.mongodb.client.model.Filters.and(
+                            com.mongodb.client.model.Filters.eq("username", currentUser),
+                            com.mongodb.client.model.Filters.eq("subjectId", subjectId)
+                    )
+            ).first();
+            
+
+
+            if (existingSubject == null) {
+                if (subjectName.isEmpty()) {
+                    javax.swing.JOptionPane.showMessageDialog(this, "New Subject ID detected. Please enter the Subject Name.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                org.bson.Document newSubject = new org.bson.Document("username", currentUser)
+                        .append("subjectId", subjectId)
+                        .append("name", subjectName);
+                subjectsCol.insertOne(newSubject);
+            }
+
+            long count = tasksCol.countDocuments(com.mongodb.client.model.Filters.eq("username", currentUser)) + 1;
+            String taskId = String.format("TSK-%02d", count);
+
+            org.bson.Document newTask = new org.bson.Document("username", currentUser)
+                    .append("taskId", taskId)
+                    .append("subjectId", subjectId)
+                    .append("title", title)
+                    .append("date", dateStr)
+                    .append("status", status)
+                    .append("priority", priority);
+
+            tasksCol.insertOne(newTask);
+            new FrmTask().setVisible(true);
+            javax.swing.JOptionPane.showMessageDialog(this, "Task " + taskId + " saved successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            this.dispose();
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error saving data: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnSaveActionPerformed
+
+    private void btnCancelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelActionPerformed
+        // TODO add your handling code here:
+        new FrmTask().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnCancelActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        // TODO add your handling code here:
+        String subjectId = txtSubjectId.getText().trim().toUpperCase();
+        String title = txtTitle.getText().trim();
+        String priority = cmbPriority.getSelectedItem().toString();
+        String status = cmbStatus.getSelectedItem().toString();
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        String dateStr = (dtDate.getDate() != null) ? sdf.format(dtDate.getDate()) : "";
+
+        if (subjectId.isEmpty() || title.isEmpty() || dateStr.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Enter Subject ID, Title, and Date to update.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            org.bson.conversions.Bson updates = com.mongodb.client.model.Updates.combine(
+                    com.mongodb.client.model.Updates.set("date", dateStr),
+                    com.mongodb.client.model.Updates.set("status", status),
+                    com.mongodb.client.model.Updates.set("priority", priority)
+            );
+
+            com.mongodb.client.result.UpdateResult result = tasksCol.updateOne(filter, updates);
+
+            if (result.getMatchedCount() > 0) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task updated successfully!", "Success", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                new FrmTask().setVisible(true);
+                this.dispose();
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task not found. Make sure Subject ID and Title match an existing task.", "Not Found", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error updating task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+        // TODO add your handling code here:
+        String subjectId = txtSubjectId.getText().trim().toUpperCase();
+        String title = txtTitle.getText().trim();
+
+        if (subjectId.isEmpty() || title.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Enter the Subject ID and Title of the task to delete.", "Warning", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this task?", "Confirm Delete", javax.swing.JOptionPane.YES_NO_OPTION);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            com.mongodb.client.MongoDatabase database = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.getDatabase();
+            com.mongodb.client.MongoCollection<org.bson.Document> tasksCol = database.getCollection("tasks");
+            String currentUser = ec.edu.espe.ivstudio.unihelper.model.MongoConnection.currentUser;
+
+            org.bson.conversions.Bson filter = com.mongodb.client.model.Filters.and(
+                    com.mongodb.client.model.Filters.eq("username", currentUser),
+                    com.mongodb.client.model.Filters.eq("subjectId", subjectId),
+                    com.mongodb.client.model.Filters.eq("title", title)
+            );
+
+            com.mongodb.client.result.DeleteResult result = tasksCol.deleteOne(filter);
+
+            if (result.getDeletedCount() > 0) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task deleted successfully!", "Deleted", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                new FrmTask().setVisible(true);
+                this.dispose();
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(this, "Task not found. Check Subject ID and Title.", "Not Found", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Error deleting task: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmTaskCUD().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnCancel;
+    private javax.swing.JButton btnDelete;
+    private javax.swing.JButton btnSave;
+    private javax.swing.JButton btnUpdate;
+    private javax.swing.JComboBox<String> cmbPriority;
+    private javax.swing.JComboBox<String> cmbStatus;
+    private com.toedter.calendar.JDateChooser dtDate;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JTextField txtSubjectId;
+    private javax.swing.JTextField txtSubjectName;
+    private javax.swing.JTextField txtTitle;
+    // End of variables declaration//GEN-END:variables
+}
+=== FrmWeeklySchedule.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+
+/**
+ *
+ * @author Tomas Tapia
+ */
+public class FrmWeeklySchedule extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmWeeklySchedule.class.getName());
+
+    /**
+     * Creates new form FrmWeeklySchedule
+     */
+    public FrmWeeklySchedule() {
+        initComponents();
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        label2 = new java.awt.Label();
+        jLabel6 = new javax.swing.JLabel();
+        spnWeek = new javax.swing.JSpinner();
+        jLabel7 = new javax.swing.JLabel();
+        jLabel8 = new javax.swing.JLabel();
+        lblSelectedRange = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        jLabel3 = new javax.swing.JLabel();
+        cmbDay = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
+        cmbTimeBlock = new javax.swing.JComboBox<>();
+        jLabel2 = new javax.swing.JLabel();
+        cmbActivityType = new javax.swing.JComboBox<>();
+        jLabel4 = new javax.swing.JLabel();
+        txtSubject = new javax.swing.JTextField();
+        jLabel5 = new javax.swing.JLabel();
+        txtClassroom = new javax.swing.JTextField();
+        btnAddSchedule = new javax.swing.JButton();
+        jPanel3 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblSchedule = new javax.swing.JTable();
+        btnSaveAndBudget = new javax.swing.JButton();
+        btnClearWeek = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        label2.setText("label2");
+
+        jLabel6.setText("Select Week:");
+
+        jLabel7.setFont(new java.awt.Font("Liberation Sans", 0, 36)); // NOI18N
+        jLabel7.setText("Weekly Schedule");
+
+        jLabel8.setText("Selected Range");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(134, 134, 134)
+                .addComponent(label2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(252, 252, 252)
+                .addComponent(jLabel7)
+                .addGap(358, 358, 358))
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(123, 123, 123)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel6)
+                    .addComponent(spnWeek, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel8)
+                    .addComponent(lblSelectedRange, javax.swing.GroupLayout.PREFERRED_SIZE, 271, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(191, 191, 191))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(34, 34, 34)
+                        .addComponent(label2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(22, 22, 22)
+                        .addComponent(jLabel7)))
+                .addGap(42, 42, 42)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel6)
+                    .addComponent(jLabel8))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(spnWeek, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblSelectedRange, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(52, Short.MAX_VALUE))
+        );
+
+        jLabel3.setText("Day:");
+
+        cmbDay.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" }));
+        cmbDay.addActionListener(this::cmbDayActionPerformed);
+
+        jLabel1.setText("Time Block");
+
+        cmbTimeBlock.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "07:00 AM - 09:00 AM", "09:00 AM - 11:00 AM", "11:00 AM - 01:00 PM", "01:00 PM - 03:00 PM", "03:00 PM - 05:00 PM", "05:00 PM - 07:00 PM", "07:00 PM - 09:00 PM" }));
+        cmbTimeBlock.addActionListener(this::cmbTimeBlockActionPerformed);
+
+        jLabel2.setText("Activity Type:");
+
+        cmbActivityType.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Class", "Exam-Test", "Laboratory", "Extra Activity", " " }));
+        cmbActivityType.addActionListener(this::cmbActivityTypeActionPerformed);
+
+        jLabel4.setText("Subject:");
+
+        txtSubject.addActionListener(this::txtSubjectActionPerformed);
+
+        jLabel5.setText("Classroom:");
+
+        txtClassroom.addActionListener(this::txtClassroomActionPerformed);
+
+        btnAddSchedule.setBackground(new java.awt.Color(51, 102, 255));
+        btnAddSchedule.setText("+ Add to Schedule");
+        btnAddSchedule.addActionListener(this::btnAddScheduleActionPerformed);
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(37, 37, 37)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(btnAddSchedule)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 61, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(cmbDay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(101, 101, 101)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel1)
+                            .addComponent(cmbTimeBlock, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(69, 69, 69)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel2)
+                            .addComponent(cmbActivityType, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(60, 60, 60)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel4)
+                            .addComponent(txtSubject, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(69, 69, 69)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel5)
+                            .addComponent(txtClassroom, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel3)
+                    .addComponent(jLabel1)
+                    .addComponent(jLabel2)
+                    .addComponent(jLabel4)
+                    .addComponent(jLabel5))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbDay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(cmbTimeBlock, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(cmbActivityType, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtSubject, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtClassroom, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 135, Short.MAX_VALUE)
+                .addComponent(btnAddSchedule)
+                .addGap(17, 17, 17))
+        );
+
+        tblSchedule.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
+            },
+            new String [] {
+                "Hour/Day", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
+            }
+        ));
+        jScrollPane1.setViewportView(tblSchedule);
+
+        btnSaveAndBudget.setBackground(new java.awt.Color(51, 102, 255));
+        btnSaveAndBudget.setText("Save Schedule & Configure Budget Manager");
+        btnSaveAndBudget.addActionListener(this::btnSaveAndBudgetActionPerformed);
+
+        btnClearWeek.setText("Clear Week");
+        btnClearWeek.addActionListener(this::btnClearWeekActionPerformed);
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnSaveAndBudget)
+                .addGap(84, 84, 84)
+                .addComponent(btnClearWeek)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(22, 22, 22)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 1034, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(30, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 410, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 40, Short.MAX_VALUE)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnSaveAndBudget)
+                    .addComponent(btnClearWeek))
+                .addGap(16, 16, 16))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnAddScheduleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddScheduleActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnAddScheduleActionPerformed
+
+    private void btnSaveAndBudgetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveAndBudgetActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnSaveAndBudgetActionPerformed
+
+    private void cmbDayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbDayActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbDayActionPerformed
+
+    private void cmbTimeBlockActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbTimeBlockActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbTimeBlockActionPerformed
+
+    private void cmbActivityTypeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbActivityTypeActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbActivityTypeActionPerformed
+
+    private void txtSubjectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtSubjectActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtSubjectActionPerformed
+
+    private void txtClassroomActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtClassroomActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtClassroomActionPerformed
+
+    private void btnClearWeekActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearWeekActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnClearWeekActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new FrmWeeklySchedule().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnAddSchedule;
+    private javax.swing.JButton btnClearWeek;
+    private javax.swing.JButton btnSaveAndBudget;
+    private javax.swing.JComboBox<String> cmbActivityType;
+    private javax.swing.JComboBox<String> cmbDay;
+    private javax.swing.JComboBox<String> cmbTimeBlock;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JScrollPane jScrollPane1;
+    private java.awt.Label label2;
+    private javax.swing.JLabel lblSelectedRange;
+    private javax.swing.JSpinner spnWeek;
+    private javax.swing.JTable tblSchedule;
+    private javax.swing.JTextField txtClassroom;
+    private javax.swing.JTextField txtSubject;
+    // End of variables declaration//GEN-END:variables
+}
+=== UniHelperApp.java ===
+package ec.edu.espe.ivstudio.unihelper.view;
+
+import ec.edu.espe.ivstudio.unihelper.controller.*;
+import ec.edu.espe.ivstudio.unihelper.model.*;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Main application class for UniHelper.
+ * @author Andy Tiban, IV Studio, @ESPE
+ */
+public class UniHelperApp {
+
+    private static final String USERS_FILE = "users.json";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("=====================================");
+        System.out.println("       UNI-HELPER SYSTEM V0.5.0      ");
+        System.out.println("=====================================");
+
+        List<UserAccount> existingUsers = JsonStorage.loadListFromFile(USERS_FILE, UserAccount.class);
+        AuthService authService = new AuthService(existingUsers);
+        UserAccount currentUser = null;
+
+        while (currentUser == null) {
+            System.out.println("\n--- ACCESS CONTROL ---");
+            System.out.println("1. Login");
+            System.out.println("2. Register");
+            System.out.println("3. Exit");
+            System.out.print("Select an option: ");
+
+            int authChoice = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (authChoice) {
+                case 1 -> {
+                    System.out.print("Enter username: ");
+                    String user = scanner.nextLine().trim();
+                    System.out.print("Enter password: ");
+                    String pass = scanner.nextLine().trim();
+
+                    if (authService.authenticate(user, pass)) {
+                        for (UserAccount account : existingUsers) {
+                            if (account.getUsername().equalsIgnoreCase(user)) {
+                                currentUser = account;
+                                break;
+                            }
+                        }
+                        System.out.println("Authentication successful! Welcome, " + user + ".");
+                    } else {
+                        System.out.println("Invalid username or password.");
+                    }
+                }
+                case 2 -> {
+                    System.out.print("Enter new username: ");
+                    String newUser = scanner.nextLine().trim();
+                    System.out.print("Enter new password: ");
+                    String newPass = scanner.nextLine().trim();
+
+                    if (authService.register(newUser, newPass)) {
+                        if (saveUsers(authService.getUsers())) {
+                            System.out.println("Account registered successfully! Please log in.");
+                        } else {
+                            System.out.println("Account registered, but could not save users.json.");
+                        }
+                    } else {
+                        System.out.println("Username already exists.");
+                    }
+                }
+                case 3 -> {
+                    System.out.println("Exiting Uni-Helper...");
+                    return;
+                }
+                default -> System.out.println("Invalid option. Try again.");
+            }
+        }
+
+        TaskManager manager = new TaskManager();
+        CalendarManager calendarManager = new CalendarManager(currentUser.getCalendarEvents());
+        GradeManager gradeManager = new GradeManager(currentUser.getGrades());
+        StudySessionManager studySessionManager = new StudySessionManager(currentUser.getStudySessions());
+        BudgetService budgetService = new BudgetService();
+        ScheduleService scheduleService = new ScheduleService(currentUser.getScheduleBlocks());
+
+        TaskMenu taskMenu = new TaskMenu(scanner, manager);
+       
+        int option = 0;
+        do {
+            System.out.println("\n==== UNI-HELPER: MAIN CONTROL (" + currentUser.getUsername() + ") =====");
+            System.out.println("1. Add Events (Calendar)");
+            System.out.println("2. View Events (Calendar)");
+            System.out.println("3. Add Task");
+            System.out.println("4. View Task / Filter by Subject");
+            System.out.println("5. Change Task Status");
+            System.out.println("6. Add Grade");
+            System.out.println("7. View Grades & Average");
+            System.out.println("8. Start Study Session");
+            System.out.println("9. View Study Sessions");
+            System.out.println("10. Calculate Smart Daily Budget");
+            System.out.println("11. Add Academic Schedule Block");
+            System.out.println("12. View Academic Schedule");
+            System.out.println("13. Save and Exit");
+            System.out.print("Select an option: ");
+
+            option = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (option) {
+                case 1 -> {
+                    System.out.print("Enter title: ");
+                    String title = scanner.nextLine();
+                    System.out.print("Enter date (YYYY-MM-DD): ");
+                    String date = scanner.nextLine();
+                    System.out.print("Enter time (HH:MM): ");
+                    String time = scanner.nextLine();
+                    System.out.print("Enter description: ");
+                    String description = scanner.nextLine();
+
+                    CalendarEvent newEvent = new CalendarEvent(title, date, time, description);
+                    calendarManager.addEvent(newEvent);
+
+
+                    JsonStorage.saveListToFile(USERS_FILE, existingUsers);
+                    System.out.println("Event added and saved successfully!");
+                    if (saveUsers(existingUsers)) {
+                        System.out.println("Event added and saved successfully!");
+                    } else {
+                        System.out.println("Event added, but could not be saved.");
+                    }
+                }
+                case 2 -> {
+                    System.out.println("\n--- SCHEDULED EVENTS ---");
+                    if (calendarManager.getEvents().isEmpty()) {
+                        System.out.println("No events scheduled yet.");
+                    } else {
+                        for (CalendarEvent e : calendarManager.getEvents()) {
+                            System.out.println(e);
+                        }
+                    }
+                }
+                case 3 ->{
+                    taskMenu.addTask();
+                }
+                case 4 ->{
+                    taskMenu.filterBySubject();
+                }
+                case 5 ->{
+                    taskMenu.changeTaskStatus();
+                }
+                case 6 -> {
+                    System.out.print("Enter grade name: ");
+                    String gradeName = scanner.nextLine();
+                    System.out.print("Enter score: ");
+                    double score = scanner.nextDouble();
+                    System.out.print("Enter weight (%): ");
+                    double weight = scanner.nextDouble();
+                    scanner.nextLine();
+
+                    GradeItem newGrade = new GradeItem(gradeName, score, weight);
+
+                    currentUser.getGrades().add(newGrade);
+
+                    JsonStorage.saveListToFile(USERS_FILE, existingUsers);
+                    System.out.println("Grade registered and saved successfully!");
+                    if (saveUsers(existingUsers)) {
+                        System.out.println("Grade registered and saved successfully!");
+                    } else {
+                        System.out.println("Grade registered, but could not be saved.");
+                    }
+                }
+                case 7 -> {
+                    System.out.println("\n--- GRADED ITEMS ---");
+                    if (gradeManager.getGrades().isEmpty()) {
+                        System.out.println("No grades registered yet.");
+                    } else {
+                        for (GradeItem g : gradeManager.getGrades()) {
+                            System.out.println(g);
+                        }
+                        System.out.println("Weighted Average: " + gradeManager.calculationWeightedAverage());
+                    }
+                }
+                case 8 -> {
+                    System.out.print("Enter study topic: ");
+                    String topic = scanner.nextLine();
+                    System.out.print("Enter duration in minutes: ");
+                    int duration = scanner.nextInt();
+                    scanner.nextLine();
+
+
+                    StudySession newSession = new StudySession(topic, duration);
+                    studySessionManager.startSession(newSession);
+
+
+
+                    JsonStorage.saveListToFile(USERS_FILE, existingUsers);
+                    System.out.println("Study session recorded and saved!");
+                    if (saveUsers(existingUsers)) {
+                        System.out.println("Study session recorded and saved!");
+                    } else {
+                        System.out.println("Study session completed, but could not be saved.");
+                    }
+                }
+                case 9 -> {
+                    System.out.println("\n--- COMPLETED STUDY SESSIONS ---");
+                    if (studySessionManager.getCompletedSessions().isEmpty()) {
+                        System.out.println("No study sessions completed yet.");
+                    } else {
+                        for (StudySession s : studySessionManager.getCompletedSessions()) {
+                            System.out.println(s);
+                        }
+                        System.out.println("Total Study Time: " + studySessionManager.getTotalStudyTimeMinutes() + " minutes.");
+                    }
+                }
+                case 10 -> {
+                    System.out.println("\n--- SMART BUDGET CALCULATOR ---");
+                    System.out.println("Select Profile: 1. SAVE | 2. RECOMMENDED | 3. SOCIAL");
+                    System.out.print("Choice: ");
+                    String tierChoice = scanner.nextLine().trim();
+
+                    SpendingTier tier = switch (tierChoice) {
+                        case "1" -> SpendingTier.SAVE;
+                        case "3" -> SpendingTier.SOCIAL;
+                        default -> SpendingTier.RECOMMENDED;
+                    };
+
+                    System.out.print("Will you eat lunch/dinner on campus? (y/n): ");
+                    boolean eatCampus = scanner.nextLine().trim().equalsIgnoreCase("y");
+
+                    System.out.print("Commuting by personal car? (y = car / n = bus): ");
+                    boolean car = scanner.nextLine().trim().equalsIgnoreCase("y");
+
+                    System.out.print("Enter academic keywords (comma-separated, e.g., exam, laboratory): ");
+                    String kw = scanner.nextLine().trim();
+                    List<String> keywords = Arrays.asList(kw.split("\\s*,\\s*"));
+
+                    long budgetCents = budgetService.calculateDailyBudget(tier, eatCampus, car, keywords);
+                    System.out.println("Calculated Daily Budget: " + BudgetService.formatCentsToCurrency(budgetCents));
+                    currentUser.getBudgetCalculations().add(
+                            new BudgetCalculation(tier, eatCampus, car, keywords, budgetCents));
+                    if (!saveUsers(existingUsers)) {
+                        System.out.println("Budget calculation could not be saved.");
+                    }
+                }
+                case 11 -> {
+                    System.out.println("\n--- ADD ACADEMIC SCHEDULE BLOCK ---");
+                    System.out.print("Enter Day of Week (e.g., MONDAY, TUESDAY, FRIDAY): ");
+                    String dayStr = scanner.nextLine().trim().toUpperCase();
+
+                    try {
+                        DayOfWeek day = DayOfWeek.valueOf(dayStr);
+                        System.out.print("Enter Block letter (A-H): ");
+                        String blockCode = scanner.nextLine().trim();
+                        if (blockCode.equals("E") || blockCode.equals("F")||blockCode.equals("e") || blockCode.equals("f")) {
+                            System.out.println("Enter a valid Block");
+                            break;
+                        }
+                        System.out.print("Enter Room number (e.g., 202, 101): ");
+                        String roomNum = scanner.nextLine().trim();
+                        RoomIdentifier room = new RoomIdentifier(blockCode, roomNum);
+
+                        System.out.print("Enter Subject Name: ");
+                        String subject = scanner.nextLine().trim();
+
+                        System.out.print("Enter Special Keywords (e.g., exam, laboratory): ");
+                        String kw = scanner.nextLine().trim();
+                        List<String> keywords = Arrays.asList(kw.split("\\s*,\\s*"));
+
+                        ScheduleService.AcademicBlock block = new ScheduleService.AcademicBlock(day, room, subject, keywords);
+                        scheduleService.addOrUpdateBlock(block, LocalDate.now());
+                        if (saveUsers(existingUsers)) {
+                            System.out.println("Schedule block saved: " + subject + " in " + room.formatted() + " for " + day);
+                        } else {
+                            System.out.println("Schedule block added, but could not be saved.");
+                        }
+
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Validation Error: " + e.getMessage());
+                    } catch (IllegalStateException e) {
+                        System.out.println("Schedule Restriction: " + e.getMessage());
+                    }
+                }
+                case 12 -> {
+                    System.out.print("Enter Day of Week to inspect (e.g., MONDAY, THURSDAY): ");
+                    String dayStr = scanner.nextLine().trim().toUpperCase();
+                    try {
+                        DayOfWeek day = DayOfWeek.valueOf(dayStr);
+                        List<ScheduleService.AcademicBlock> blocks = scheduleService.getBlocksForDay(day);
+                        System.out.println("\n--- SCHEDULE FOR " + day + " ---");
+                        if (blocks.isEmpty()) {
+                            System.out.println("No classes scheduled for this day.");
+                        } else {
+                            for (ScheduleService.AcademicBlock b : blocks) {
+                                System.out.println("- " + b.subjectName() + " | Classroom: " + b.room().formatted() + " | Keywords: " + b.keywords());
+                            }
+                        }
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid day entered.");
+                    }
+                }
+                case 13 -> {
+                    boolean jsonOk = saveUsers(existingUsers);
+                    String csvFileName = "summary_" + currentUser.getUsername() + ".csv";
+                    boolean csvOk = CsvStorage.exportUserSummaryToCsv(csvFileName, currentUser);
+
+                    if (jsonOk && csvOk) {
+                        System.out.println("All session data saved in JSON and exported to " + csvFileName + ".");
+                    } else if (jsonOk) {
+                        System.out.println("JSON saved, but CSV export failed.");
+                    } else {
+                        System.out.println("Some session data could not be saved.");
+                    }
+                    System.out.println("Exiting Uni-Helper...");
+                }
+                
+                default -> System.out.println("Invalid option. Try again.");
+            }
+        } while (option != 13);
+    }
+
+    private static boolean saveUsers(List<UserAccount> users) {
+        return JsonStorage.saveListToFile(USERS_FILE, users);
+    }
+}
+=== UniHelperSplash.java ===
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
+package ec.edu.espe.ivstudio.unihelper.view;
+
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+
+/**
+ *
+ * @author Nohemi Tocagon, IV Studio, @ESPE
+ */
+public class UniHelperSplash extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(UniHelperSplash.class.getName());
+
+    /**
+     * Creates new form FrmUniHelperSplash
+     */
+    public UniHelperSplash() {
+        initComponents();
+        this.setLocationRelativeTo(null);
+        UIUtils.applyTheme(this);
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel1 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        jLabel4 = new javax.swing.JLabel();
+        btnLogin = new javax.swing.JButton();
+        jLabel6 = new javax.swing.JLabel();
+        btnRegister = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel2.setText("Uni Helper");
+
+        jLabel1.setText("0.9.1");
+
+        jLabel3.setText("C(2026)");
+
+        jLabel4.setText("IV Studio");
+
+        btnLogin.setText("Login");
+        btnLogin.addActionListener(this::btnLoginActionPerformed);
+
+        btnRegister.setText("Register");
+        btnRegister.addActionListener(this::btnRegisterActionPerformed);
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel2)
+                .addGap(153, 153, 153))
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGap(186, 186, 186)
+                                .addComponent(jLabel6)
+                                .addGap(23, 23, 23))
+                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                                .addContainerGap()
+                                .addComponent(btnLogin)
+                                .addGap(33, 33, 33)))
+                        .addComponent(btnRegister))
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addComponent(jLabel4)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGap(172, 172, 172)
+                                .addComponent(jLabel3))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGap(181, 181, 181)
+                                .addComponent(jLabel1)))))
+                .addContainerGap(102, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(jLabel2)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 76, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnRegister)
+                    .addComponent(btnLogin))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel6)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jLabel4)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel3)
+                .addGap(64, 64, 64))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
+        // TODO add your handling code here:
+        new FrmLogin().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnLoginActionPerformed
+
+    private void btnRegisterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegisterActionPerformed
+        // TODO add your handling code here:
+        new FrmRegister().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnRegisterActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new UniHelperSplash().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnLogin;
+    private javax.swing.JButton btnRegister;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JPanel jPanel1;
+    // End of variables declaration//GEN-END:variables
+}
