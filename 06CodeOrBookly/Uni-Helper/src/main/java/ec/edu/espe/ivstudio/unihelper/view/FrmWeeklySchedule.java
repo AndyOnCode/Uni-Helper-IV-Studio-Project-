@@ -4,6 +4,23 @@
  */
 package ec.edu.espe.ivstudio.unihelper.view;
 
+import ec.edu.espe.ivstudio.unihelper.controller.ScheduleController;
+import ec.edu.espe.ivstudio.unihelper.model.ScheduleEntry;
+import ec.edu.espe.ivstudio.unihelper.utils.UIUtils;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JFormattedTextField;
+import javax.swing.JOptionPane;
+import javax.swing.JSpinner;
+import javax.swing.ListSelectionModel;
+import javax.swing.SpinnerListModel;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author Tomas Tapia
@@ -11,12 +28,24 @@ package ec.edu.espe.ivstudio.unihelper.view;
 public class FrmWeeklySchedule extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmWeeklySchedule.class.getName());
+    private final List<ScheduleEntry> entries = new ArrayList<>();
+    private ScheduleController controller;
 
     /**
      * Creates new form FrmWeeklySchedule
      */
     public FrmWeeklySchedule() {
         initComponents();
+        configureWeekSelector();
+        configureTable();
+        UIUtils.applyTheme(this);
+        setLocationRelativeTo(null);
+        try {
+            controller = new ScheduleController();
+        } catch (RuntimeException e) {
+            showError(e);
+        }
+        loadWeek();
     }
 
     /**
@@ -29,7 +58,7 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
     private void initComponents() {
 
         jPanel1 = new javax.swing.JPanel();
-        label2 = new java.awt.Label();
+        btnBack = new javax.swing.JButton();
         jLabel6 = new javax.swing.JLabel();
         spnWeek = new javax.swing.JSpinner();
         jLabel7 = new javax.swing.JLabel();
@@ -47,6 +76,8 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
         jLabel5 = new javax.swing.JLabel();
         txtClassroom = new javax.swing.JTextField();
         btnAddSchedule = new javax.swing.JButton();
+        btnUpdate = new javax.swing.JButton();
+        btnDelete = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
         tblSchedule = new javax.swing.JTable();
@@ -55,7 +86,8 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        label2.setText("label2");
+        btnBack.setText("Back");
+        btnBack.addActionListener(this::btnBackActionPerformed);
 
         jLabel6.setText("Select Week:");
 
@@ -69,9 +101,9 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(134, 134, 134)
-                .addComponent(label2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(252, 252, 252)
+                .addGap(30, 30, 30)
+                .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(310, 310, 310)
                 .addComponent(jLabel7)
                 .addGap(358, 358, 358))
             .addGroup(jPanel1Layout.createSequentialGroup()
@@ -91,11 +123,11 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGap(34, 34, 34)
-                        .addComponent(label2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGap(22, 22, 22)
                         .addComponent(jLabel7)))
-                .addGap(42, 42, 42)
+                .addGap(15, 15, 15)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel6)
                     .addComponent(jLabel8))
@@ -103,35 +135,34 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(spnWeek, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblSelectedRange, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(52, Short.MAX_VALUE))
+                .addContainerGap(15, Short.MAX_VALUE))
         );
 
         jLabel3.setText("Day:");
 
         cmbDay.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" }));
-        cmbDay.addActionListener(this::cmbDayActionPerformed);
 
         jLabel1.setText("Time Block");
 
         cmbTimeBlock.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "07:00 AM - 09:00 AM", "09:00 AM - 11:00 AM", "11:00 AM - 01:00 PM", "01:00 PM - 03:00 PM", "03:00 PM - 05:00 PM", "05:00 PM - 07:00 PM", "07:00 PM - 09:00 PM" }));
-        cmbTimeBlock.addActionListener(this::cmbTimeBlockActionPerformed);
 
         jLabel2.setText("Activity Type:");
 
-        cmbActivityType.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Class", "Exam-Test", "Laboratory", "Extra Activity", " " }));
-        cmbActivityType.addActionListener(this::cmbActivityTypeActionPerformed);
+        cmbActivityType.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Class", "Exam-Test", "Laboratory", "Extra Activity" }));
 
         jLabel4.setText("Subject:");
 
-        txtSubject.addActionListener(this::txtSubjectActionPerformed);
-
         jLabel5.setText("Classroom:");
-
-        txtClassroom.addActionListener(this::txtClassroomActionPerformed);
 
         btnAddSchedule.setBackground(new java.awt.Color(51, 102, 255));
         btnAddSchedule.setText("+ Add to Schedule");
         btnAddSchedule.addActionListener(this::btnAddScheduleActionPerformed);
+
+        btnUpdate.setText("Update Selected");
+        btnUpdate.addActionListener(this::btnUpdateActionPerformed);
+
+        btnDelete.setText("Delete Selected");
+        btnDelete.addActionListener(this::btnDeleteActionPerformed);
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -140,7 +171,12 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addGap(37, 37, 37)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(btnAddSchedule)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(btnAddSchedule)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnUpdate)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnDelete))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 61, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -180,8 +216,11 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
                     .addComponent(cmbActivityType, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(txtSubject, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(txtClassroom, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 135, Short.MAX_VALUE)
-                .addComponent(btnAddSchedule)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 20, Short.MAX_VALUE)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnAddSchedule)
+                    .addComponent(btnUpdate)
+                    .addComponent(btnDelete))
                 .addGap(17, 17, 17))
         );
 
@@ -201,7 +240,7 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
         jScrollPane1.setViewportView(tblSchedule);
 
         btnSaveAndBudget.setBackground(new java.awt.Color(51, 102, 255));
-        btnSaveAndBudget.setText("Save Schedule & Configure Budget Manager");
+        btnSaveAndBudget.setText("Configure Budget Manager");
         btnSaveAndBudget.addActionListener(this::btnSaveAndBudgetActionPerformed);
 
         btnClearWeek.setText("Clear Week");
@@ -226,8 +265,8 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 410, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 40, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 15, Short.MAX_VALUE)
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnSaveAndBudget)
                     .addComponent(btnClearWeek))
@@ -260,36 +299,190 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAddScheduleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddScheduleActionPerformed
-        // TODO add your handling code here:
+        runAndReload(() -> controller.addEntry(readForm(null)), "Activity added to the schedule.");
     }//GEN-LAST:event_btnAddScheduleActionPerformed
 
     private void btnSaveAndBudgetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveAndBudgetActionPerformed
-        // TODO add your handling code here:
+        new FrmBudget().setVisible(true);
+        this.dispose();
     }//GEN-LAST:event_btnSaveAndBudgetActionPerformed
 
-    private void cmbDayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbDayActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_cmbDayActionPerformed
-
-    private void cmbTimeBlockActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbTimeBlockActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_cmbTimeBlockActionPerformed
-
-    private void cmbActivityTypeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbActivityTypeActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_cmbActivityTypeActionPerformed
-
-    private void txtSubjectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtSubjectActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtSubjectActionPerformed
-
-    private void txtClassroomActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtClassroomActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtClassroomActionPerformed
-
     private void btnClearWeekActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearWeekActionPerformed
-        // TODO add your handling code here:
+        LocalDate weekStart = selectedWeek();
+        if (confirm("Delete every activity of the week of " + weekStart + "?")) {
+            runAndReload(() -> controller.clearWeek(weekStart), "The week was cleared.");
+        }
     }//GEN-LAST:event_btnClearWeekActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        ScheduleEntry selected = selectedEntry();
+        if (selected != null) {
+            runAndReload(() -> controller.updateEntry(selected, readForm(selected.id())), "Activity updated.");
+        }
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+        ScheduleEntry selected = selectedEntry();
+        if (selected != null && confirm("Delete '" + selected.subject() + "' from the schedule?")) {
+            runAndReload(() -> controller.deleteEntry(selected.id()), "Activity deleted.");
+        }
+    }//GEN-LAST:event_btnDeleteActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        new FrmMenu().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void configureWeekSelector() {
+        LocalDate today = LocalDate.now();
+        boolean weekend = today.getDayOfWeek().getValue() > DayOfWeek.FRIDAY.getValue();
+        LocalDate currentWeek = ScheduleController.startOfWeek(weekend ? today.plusWeeks(1) : today);
+        List<LocalDate> weeks = new ArrayList<>();
+        for (int offset = -26; offset <= 52; offset++) {
+            weeks.add(currentWeek.plusWeeks(offset));
+        }
+        spnWeek.setModel(new SpinnerListModel(weeks));
+        JFormattedTextField field = ((JSpinner.DefaultEditor) spnWeek.getEditor()).getTextField();
+        field.setColumns(10);
+        field.setEditable(false);
+        spnWeek.setValue(currentWeek);
+        spnWeek.addChangeListener(event -> loadWeek());
+        cmbDay.setSelectedIndex(weekend ? 0 : today.getDayOfWeek().getValue() - 1);
+    }
+
+    private void configureTable() {
+        tblSchedule.setModel(new DefaultTableModel(
+                new Object[]{"Hour/Day", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
+        tblSchedule.setRowHeight(44);
+        tblSchedule.setCellSelectionEnabled(true);
+        tblSchedule.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblSchedule.getTableHeader().setReorderingAllowed(false);
+        tblSchedule.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                showSelectedCell();
+            }
+        });
+    }
+
+    private LocalDate selectedWeek() {
+        return (LocalDate) spnWeek.getValue();
+    }
+
+    private void loadWeek() {
+        LocalDate weekStart = selectedWeek();
+        lblSelectedRange.setText(weekStart + "  to  " + weekStart.plusDays(4));
+        entries.clear();
+        DefaultTableModel model = (DefaultTableModel) tblSchedule.getModel();
+        model.setRowCount(0);
+        for (int row = 0; row < cmbTimeBlock.getItemCount(); row++) {
+            model.addRow(new Object[]{cmbTimeBlock.getItemAt(row), "", "", "", "", ""});
+        }
+        if (controller == null) {
+            return;
+        }
+        try {
+            entries.addAll(controller.getWeek(weekStart));
+        } catch (RuntimeException e) {
+            showError(e);
+        }
+        for (ScheduleEntry entry : entries) {
+            model.setValueAt(describe(entry), rowOf(entry), entry.day().getValue());
+        }
+    }
+
+    private int rowOf(ScheduleEntry entry) {
+        return ((DefaultComboBoxModel<String>) cmbTimeBlock.getModel()).getIndexOf(entry.timeBlock());
+    }
+
+    private String describe(ScheduleEntry entry) {
+        String detail = entry.classroom().isEmpty()
+                ? entry.activityType()
+                : entry.activityType() + " | " + entry.classroom();
+        return "<html><b>" + escape(entry.subject()) + "</b><br>" + escape(detail) + "</html>";
+    }
+
+    private String escape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private void showSelectedCell() {
+        int row = tblSchedule.getSelectedRow();
+        int column = tblSchedule.getSelectedColumn();
+        if (row < 0 || column < 1) {
+            return;
+        }
+        cmbTimeBlock.setSelectedIndex(row);
+        cmbDay.setSelectedIndex(column - 1);
+        ScheduleEntry entry = entryAt(row, column);
+        if (entry != null) {
+            cmbActivityType.setSelectedItem(entry.activityType());
+            txtSubject.setText(entry.subject());
+            txtClassroom.setText(entry.classroom());
+        }
+    }
+
+    private ScheduleEntry entryAt(int row, int column) {
+        for (ScheduleEntry entry : entries) {
+            if (rowOf(entry) == row && entry.day().getValue() == column) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private ScheduleEntry selectedEntry() {
+        ScheduleEntry entry = entryAt(tblSchedule.getSelectedRow(), tblSchedule.getSelectedColumn());
+        if (entry == null) {
+            JOptionPane.showMessageDialog(this, "Please select an activity from the table first.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
+        }
+        return entry;
+    }
+
+    private ScheduleEntry readForm(String id) {
+        return new ScheduleEntry(
+                id,
+                selectedWeek(),
+                DayOfWeek.of(cmbDay.getSelectedIndex() + 1),
+                (String) cmbTimeBlock.getSelectedItem(),
+                (String) cmbActivityType.getSelectedItem(),
+                txtSubject.getText(),
+                txtClassroom.getText()
+        );
+    }
+
+    private void runAndReload(Runnable action, String successMessage) {
+        if (controller == null) {
+            JOptionPane.showMessageDialog(this, "There is no connection to the database.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        try {
+            action.run();
+        } catch (RuntimeException e) {
+            showError(e);
+            return;
+        }
+        loadWeek();
+        txtSubject.setText("");
+        txtClassroom.setText("");
+        JOptionPane.showMessageDialog(this, successMessage, "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private boolean confirm(String question) {
+        return JOptionPane.showConfirmDialog(this, question, "Confirm Delete",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+    }
+
+    private void showError(RuntimeException e) {
+        JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+    }
 
     /**
      * @param args the command line arguments
@@ -318,8 +511,11 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAddSchedule;
+    private javax.swing.JButton btnBack;
     private javax.swing.JButton btnClearWeek;
+    private javax.swing.JButton btnDelete;
     private javax.swing.JButton btnSaveAndBudget;
+    private javax.swing.JButton btnUpdate;
     private javax.swing.JComboBox<String> cmbActivityType;
     private javax.swing.JComboBox<String> cmbDay;
     private javax.swing.JComboBox<String> cmbTimeBlock;
@@ -335,7 +531,6 @@ public class FrmWeeklySchedule extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JScrollPane jScrollPane1;
-    private java.awt.Label label2;
     private javax.swing.JLabel lblSelectedRange;
     private javax.swing.JSpinner spnWeek;
     private javax.swing.JTable tblSchedule;

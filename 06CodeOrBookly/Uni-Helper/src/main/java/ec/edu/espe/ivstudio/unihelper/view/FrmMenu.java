@@ -66,6 +66,7 @@ public class FrmMenu extends javax.swing.JFrame {
         jMenu1.add(itmSchedule);
 
         jMenuItem8.setText("Budget");
+        jMenuItem8.addActionListener(this::jMenuItem8ActionPerformed);
         jMenu1.add(jMenuItem8);
 
         jMenuBar1.add(jMenu1);
@@ -116,6 +117,11 @@ public class FrmMenu extends javax.swing.JFrame {
         new FrmWeeklySchedule().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_itmScheduleActionPerformed
+
+    private void jMenuItem8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem8ActionPerformed
+        new FrmBudget().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_jMenuItem8ActionPerformed
 
     /**
      * @param args the command line arguments

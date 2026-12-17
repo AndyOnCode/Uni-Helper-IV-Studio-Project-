@@ -260,6 +260,8 @@ public class FrmTask extends javax.swing.JFrame {
 
             if ("Completed".equalsIgnoreCase(statusStr)) {
                 task.setStatus(TaskStatus.COMPLETED);
+            } else if ("In Progress".equalsIgnoreCase(statusStr)) {
+                task.setStatus(TaskStatus.IN_PROGRESS);
             }
             tasks.add(task);
         }
