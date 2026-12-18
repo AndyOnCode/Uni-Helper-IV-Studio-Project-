@@ -1,6 +1,7 @@
 ec\edu\espe\ivstudio\unihelper\model\StudySession.class
 ec\edu\espe\ivstudio\unihelper\model\BudgetService.class
 ec\edu\espe\ivstudio\unihelper\model\PriorityLevel.class
+ec\edu\espe\ivstudio\unihelper\view\FrmPomodoro.class
 ec\edu\espe\ivstudio\unihelper\view\FrmLogin.class
 ec\edu\espe\ivstudio\unihelper\model\TaskStatus.class
 ec\edu\espe\ivstudio\unihelper\view\FrmLoading$1.class
@@ -46,6 +47,7 @@ ec\edu\espe\ivstudio\unihelper\model\BudgetCalculation.class
 ec\edu\espe\ivstudio\unihelper\controller\TaskManager.class
 ec\edu\espe\ivstudio\unihelper\view\FrmWeeklySchedule.class
 ec\edu\espe\ivstudio\unihelper\model\CsvStorage.class
+ec\edu\espe\ivstudio\unihelper\controller\PomodoroController.class
 ec\edu\espe\ivstudio\unihelper\model\JsonStorage.class
 ec\edu\espe\ivstudio\unihelper\controller\TaskReportController.class
 ec\edu\espe\ivstudio\unihelper\view\FrmTaskCUD.class
